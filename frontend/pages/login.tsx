@@ -46,9 +46,24 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (isAuthenticated) return;
-    getDevLogins()
-      .then((res) => setDevUsers(res.data ?? []))
-      .catch(() => setDevUsers([]));
+    let cancelled = false;
+    const loadDevUsers = () => {
+      getDevLogins()
+        .then((res) => {
+          if (!cancelled) setDevUsers(res.data ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setDevUsers([]);
+        });
+    };
+    loadDevUsers();
+    // Refresh when the user comes back to this tab, so a user ticked as "Dev login"
+    // on the Users page shows up here without reloading.
+    window.addEventListener('focus', loadDevUsers);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', loadDevUsers);
+    };
   }, [isAuthenticated]);
 
   if (isAuthenticated) {
@@ -101,9 +116,10 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-10">
-      <div className="w-full max-w-sm">
+      <div className="flex w-full flex-col items-center gap-6 lg:grid lg:grid-cols-[24rem_28rem] lg:justify-center lg:gap-x-10">
+      <div className="w-full max-w-sm lg:contents">
         {/* Brand */}
-        <div className="mb-8 flex flex-col items-center text-center">
+        <div className="mb-8 flex flex-col items-center text-center lg:col-start-1 lg:row-start-1">
           {branding.hasLogo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={brandLogoSrc(branding)} alt={branding.appName} className="h-14 w-auto max-w-[200px] object-contain" />
@@ -117,7 +133,7 @@ export default function LoginPage() {
         </div>
 
         {/* Card */}
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8 lg:col-start-1 lg:row-start-2">
           {error && (
             <div role="alert" className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
@@ -189,8 +205,11 @@ export default function LoginPage() {
           </form>
         </div>
 
+        <p className="mt-6 text-center text-xs text-gray-400 lg:col-start-1 lg:row-start-3">Authorised users only. Activity is logged.</p>
+      </div>
+
         {devUsers.length > 0 && (
-          <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm">
+          <div className="w-full max-w-sm rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm lg:col-start-2 lg:row-start-2 lg:max-w-md lg:self-center">
             <p className="text-sm font-semibold text-amber-900">Development sign-in</p>
             <p className="mt-0.5 text-xs text-amber-800">Shown only on a development server. Signs in without a password.</p>
             {devError && <p className="mt-2 rounded-md bg-red-50 px-2.5 py-1.5 text-xs text-red-700">{devError}</p>}
@@ -226,8 +245,6 @@ export default function LoginPage() {
             </table>
           </div>
         )}
-
-        <p className="mt-6 text-center text-xs text-gray-400">Authorised users only. Activity is logged.</p>
       </div>
 
       {showForgot && (
