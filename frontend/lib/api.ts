@@ -1,3 +1,4 @@
+import { toastBridge } from './toast';
 // Vercel service binding is available at runtime in server functions only.
 // Browser requests use the same-origin /api/v1 path that Vercel rewrites to the backend service.
 // Under `next dev` there is no Vercel rewrite, so the browser calls the API on port 3000 directly.
@@ -45,12 +46,15 @@ export interface User {
   userTypeId: number;
   profileId: number;
   isActive: boolean;
+  /** Development only: offered on the login page for passwordless sign-in. */
+  devQuickLogin?: boolean;
   allBranches?: boolean;
   branches?: { branchId: number }[];
   userType: { id: number; name: string };
   profile: {
     id: number;
     name: string;
+    middleName?: string | null;
     lastName?: string;
     email?: string;
     contactNo?: string;
@@ -76,6 +80,8 @@ export interface UpdateUserPayload {
   email?: string;
   userTypeId?: number;
   isActive?: boolean;
+  /** Development only: offered on the login page for passwordless sign-in. */
+  devQuickLogin?: boolean;
   allBranches?: boolean;
   branchIds?: number[];
 }
@@ -306,17 +312,32 @@ export function setSelectedBranchId(id: number | null) {
   }
 }
 
+/** Calls that only read or check something even though they are POSTs: they never show a toast. */
+const QUIET_PATH = /\/preview|\/validate|\/auth\/|\?commit=false|\/entitlement/i;
+
+export type RequestOptions = RequestInit & {
+  /** No toast for this call (the page shows its own message). */
+  silent?: boolean;
+};
+
+/**
+ * Every call to the API goes through here. A change (POST, PUT, PATCH, DELETE) that works shows the backend's message as a
+ * toast, and one that fails shows the error. Reading (GET) stays quiet, so pages keep their own loading and error states.
+ */
 export async function request<T>(
   path: string,
-  options: RequestInit = {},
+  options: RequestOptions = {},
   isRetry = false,
 ): Promise<ApiEnvelope<T>> {
+  const { silent, ...init } = options;
+  const isChange = (init.method ?? 'GET').toUpperCase() !== 'GET';
+  const toastIt = isChange && !silent && !QUIET_PATH.test(path);
   const url = `${API_BASE_URL}${path}`;
   const token = getAccessToken();
   const headers: Record<string, string> = {
-    ...(options.headers as Record<string, string>),
+    ...(init.headers as Record<string, string>),
   };
-  if (!(options.body instanceof FormData) && !headers['Content-Type']) {
+  if (!(init.body instanceof FormData) && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
   if (token) {
@@ -325,7 +346,7 @@ export async function request<T>(
   const branchId = typeof window !== 'undefined' ? getSelectedBranchId() : null;
   if (branchId !== null) headers['X-Branch-Id'] = String(branchId);
 
-  const response = await fetch(url, { ...options, headers });
+  const response = await fetch(url, { ...init, headers });
   const json = await response.json().catch(() => ({}));
 
   if (!response.ok) {
@@ -340,9 +361,12 @@ export async function request<T>(
     }
     const error = new Error(json?.message?.text || response.statusText) as Error & { errors?: FieldErrorItem[] };
     error.errors = json?.errors;
+    if (toastIt) toastBridge.error(error.message);
     throw error;
   }
 
+  const text = typeof json?.message?.text === 'string' ? json.message.text.trim() : '';
+  if (toastIt && text && !/^(ok|success)$/i.test(text)) toastBridge.success(text);
   return json as ApiEnvelope<T>;
 }
 
@@ -350,6 +374,25 @@ export async function login(username: string, password: string) {
   return request<LoginResponse>('/auth/login', {
     method: 'POST',
     body: JSON.stringify({ username, password }),
+  });
+}
+
+/** Development only: the users offered on the login page for passwordless sign-in. Empty outside development. */
+export interface DevLoginOption {
+  username: string;
+  role: string;
+  name: string;
+}
+
+export async function getDevLogins() {
+  return request<DevLoginOption[]>('/auth/dev-logins', { silent: true });
+}
+
+/** Development only: sign in as a user marked "Dev login", without a password. */
+export async function devLoginAs(username: string) {
+  return request<LoginResponse>('/auth/dev-login', {
+    method: 'POST',
+    body: JSON.stringify({ username }),
   });
 }
 
@@ -769,6 +812,23 @@ export async function getEmployeeProfile(id: number) {
   return request<EmployeeProfileResponse>(`/employees/${id}/profile`);
 }
 
+export interface EmployeeLoginResult {
+  created: boolean;
+  username: string;
+  /** Only when the login was just created; shown once. */
+  temporaryPassword?: string | null;
+}
+
+/** Creates the login from System Access (temporary password). Says so if the employee already has one. */
+export async function createEmployeeLogin(id: number) {
+  return request<EmployeeLoginResult>(`/employees/${id}/login`, { method: 'POST', silent: true });
+}
+
+/** Sets a new temporary password and emails the login details to the employee. */
+export async function sendEmployeeLoginDetails(id: number) {
+  return request<{ sentTo: string }>(`/employees/${id}/login/send`, { method: 'POST', silent: true });
+}
+
 export async function saveEmployeeProfileSection(
   id: number,
   section: string,
@@ -777,6 +837,7 @@ export async function saveEmployeeProfileSection(
 ) {
   return request<{ section: string; values: Record<string, any> }>(`/employees/${id}/profile/${section}`, {
     method: 'PUT',
+    silent: true, // the profile page shows its own message
     body: JSON.stringify({ data, custom }),
   });
 }
@@ -879,6 +940,41 @@ export async function createSalaryTemplate(payload: SalaryTemplatePayload) {
 
 export async function updateSalaryTemplate(id: number, payload: SalaryTemplatePayload) {
   return request<SalaryTemplate>(`/salary-templates/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+}
+
+/* -------------------------------------------------------------- overtime configurations (Attendance setup > Overtime) */
+
+export type OvertimeType = 'FIXED_PER_DAY' | 'FIXED_MONTHLY' | 'HOURLY';
+
+export interface OvertimeConfigurationItem {
+  id: number;
+  name: string;
+  type: OvertimeType;
+  fixedAmount: number | null;
+  weekdayMultiplier: number | null;
+  weekendMultiplier: number | null;
+  isActive: boolean;
+}
+
+export interface OvertimeConfigurationPayload {
+  name?: string;
+  type?: OvertimeType;
+  fixedAmount?: number | null;
+  weekdayMultiplier?: number | null;
+  weekendMultiplier?: number | null;
+  isActive?: boolean;
+}
+
+export async function getOvertimeConfigurations() {
+  return request<OvertimeConfigurationItem[]>('/overtime-configurations');
+}
+
+export async function createOvertimeConfiguration(payload: OvertimeConfigurationPayload) {
+  return request<OvertimeConfigurationItem>('/overtime-configurations', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function updateOvertimeConfiguration(id: number, payload: OvertimeConfigurationPayload) {
+  return request<OvertimeConfigurationItem>(`/overtime-configurations/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
 }
 
 /* -------------------------------------------------------------- system configurations (System Admin only) */

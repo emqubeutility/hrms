@@ -13,6 +13,7 @@ const TABS = [
   ['documents', 'Documents'],
   ['education', 'Education & Experience'],
   ['access', 'System Access'],
+  ['airfare', 'AirFare'],
 ];
 const TYPES = ['Text', 'Textarea', 'Number', 'Decimal', 'Date', 'Dropdown', 'Multi-select', 'Radio', 'Checkbox', 'Email', 'Phone', 'URL', 'Yes/No'];
 const OPTIONS_REQUIRED = ['Dropdown', 'Multi-select', 'Radio'];
@@ -68,7 +69,6 @@ export default function CustomFieldsPage() {
         placeholder: form.placeholder || undefined,
         helpText: form.helpText || undefined,
       });
-      setMessage(`Custom field ${created.data.code} added. It now appears on the employee profile.`);
       setForm(blank);
       load();
     } catch (err: any) {

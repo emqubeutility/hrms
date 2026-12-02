@@ -158,6 +158,9 @@ model User {
   passwordHash       String?
   /// Forces the change-password prompt (e.g. after an admin reset).
   mustChangePassword Boolean  @default(false)
+  /// Development only: shown on the login page so a developer can sign in as this user without a password.
+  /// Has no effect unless the server runs outside production with DEV_QUICK_LOGIN=true (see dev-quick-login.ts).
+  devQuickLogin      Boolean  @default(false)
   /// NEW: true = may work in every branch; false = only the branches in `branches`.
   /// System Admins are never restricted.
   allBranches        Boolean  @default(true)
@@ -742,12 +745,14 @@ model StoredFile {
   createdAt        DateTime @default(now()) @db.Timestamptz(3)
   isActive         Boolean  @default(true)
 
-  fileType        DocumentType?         @relation(fields: [fileTypeId], references: [id])
-  createdBy       Profile?              @relation("UploadedFiles", fields: [createdById], references: [id])
-  profilePhoto    Profile[]             @relation("ProfilePhoto")
-  documents       DocumentFile[]
-  brandingLogo    ApplicationBranding[] @relation("BrandingLogo")
-  brandingFavicon ApplicationBranding[] @relation("BrandingFavicon")
+  fileType         DocumentType?         @relation(fields: [fileTypeId], references: [id])
+  createdBy        Profile?              @relation("UploadedFiles", fields: [createdById], references: [id])
+  profilePhoto     Profile[]             @relation("ProfilePhoto")
+  documents        DocumentFile[]
+  brandingLogo     ApplicationBranding[] @relation("BrandingLogo")
+  brandingFavicon  ApplicationBranding[] @relation("BrandingFavicon")
+  leaveAttachments LeaveApplication[]    @relation("LeaveAttachment")
+  leaveAttachmentLinks LeaveAttachment[]
 
   @@index([fileTypeId])
   @@map("stored_files")
@@ -877,6 +882,26 @@ model SalaryTemplate {
   updatedAt          DateTime @updatedAt @db.Timestamptz(3)
 
   @@map("salary_templates")
+}
+
+/// NEW — Administration > Attendance setup > Overtime. Admin-defined OT rule that is assigned to an
+/// employee in the Attendance section of the profile (value = id, optional amount override in the
+/// same section). Payroll reads these rules later; this table only holds the rule.
+/// type: FIXED_PER_DAY (fixedAmount for each weekend/holiday worked) | FIXED_MONTHLY (fixedAmount
+/// once a month) | HOURLY (OT hours x hourly rate x weekdayMultiplier and/or weekendMultiplier).
+model OvertimeConfiguration {
+  id                 Int      @id @default(autoincrement())
+  name               String   @unique
+  type               String
+  fixedAmount        Decimal? @db.Decimal(12, 2)
+  weekdayMultiplier  Decimal? @db.Decimal(6, 3)
+  weekendMultiplier  Decimal? @db.Decimal(6, 3)
+  isActive           Boolean  @default(true)
+  createdByProfileId Int?
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("overtime_configurations")
 }
 
 /// NEW — System Admin > Country Configuration (planning/system_application_module.md §D).
@@ -1475,6 +1500,12 @@ model LeaveType {
   eventLabel         String?
   /// Share of salary paid while on this leave (100 full, 50 half, 0 unpaid). Recorded for payroll.
   payPercent         Int      @default(100)
+  /// Leave types (ids) whose balance must be used up before this one is shown or can be applied for (for example medical leave steps).
+  unlockAfterTypeIds Int[]    @default([])
+  /// The choices the employee makes when applying (for example a relationship), each with its own longest leave: [{ label, maxDays }].
+  variants           Json     @default("[]")
+  /// What the choice is called on the request form (for example "Relationship").
+  variantLabel       String?
   /// Month (1-12) this leave type's calendar starts in; it ends the month before. Empty = the company leave year.
   calendarStartMonth Int?
   /// Earned through comp off credits instead of accrual.
@@ -1572,37 +1603,64 @@ model LeaveTransaction {
 }
 
 model LeaveApplication {
-  id            Int       @id @default(autoincrement())
-  employeeId    Int
-  leaveTypeId   Int
-  fromDate      DateTime  @db.Date
-  toDate        DateTime  @db.Date
+  id               Int       @id @default(autoincrement())
+  employeeId       Int
+  leaveTypeId      Int
+  fromDate         DateTime  @db.Date
+  toDate           DateTime  @db.Date
   /// FIRST | SECOND, only for a single half day
-  halfDayPart   String?
+  halfDayPart      String?
   /// The date the leave depends on (for example the child's date of birth), when the leave type asks for one.
-  eventDate     DateTime? @db.Date
+  eventDate        DateTime? @db.Date
+  /// The choice made from the leave type variants (for example the relationship).
+  variant          String?
+  /// The supporting document (for example a medical certificate), stored privately.
+  attachmentFileId BigInt?
   /// Days asked for, extra days counted by the sandwich rule, and the total taken from the balance.
-  requestedDays Decimal   @db.Decimal(6, 2)
-  sandwichDays  Decimal   @default(0) @db.Decimal(6, 2)
-  totalDays     Decimal   @db.Decimal(6, 2)
-  /// PENDING | APPROVED | REJECTED | CANCELLED
-  status        String    @default("PENDING")
-  reason        String?
+  requestedDays    Decimal   @db.Decimal(6, 2)
+  sandwichDays     Decimal   @default(0) @db.Decimal(6, 2)
+  totalDays        Decimal   @db.Decimal(6, 2)
+  /// PENDING (waiting for the manager) | MANAGER_APPROVED (waiting for HR to confirm) | APPROVED | REJECTED | CANCELLED
+  status           String    @default("PENDING")
+  reason           String?
   /// Every day with why it was counted (working, off day, sandwiched), kept as the audit of the calculation.
-  calculation   Json      @default("[]")
-  decidedById   Int?
-  decidedAt     DateTime? @db.Timestamptz(3)
-  decisionNote  String?
-  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  calculation      Json      @default("[]")
+  decidedById      Int?
+  decidedAt        DateTime? @db.Timestamptz(3)
+  decisionNote     String?
+  /// Manager's approval, when HR still has to confirm (status MANAGER_APPROVED).
+  managerDecidedById Int?
+  managerDecidedAt DateTime? @db.Timestamptz(3)
+  managerNote      String?
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
 
-  employee    Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  leaveType   LeaveType         @relation(fields: [leaveTypeId], references: [id])
-  allocations LeaveAllocation[]
-  attendance  Attendance[]
+  employee       Employee          @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveType      LeaveType         @relation(fields: [leaveTypeId], references: [id])
+  allocations    LeaveAllocation[]
+  attendance     Attendance[]
+  attachmentFile StoredFile?       @relation("LeaveAttachment", fields: [attachmentFileId], references: [id])
+  /// Supporting documents (several per leave). attachmentFileId above is the first one, kept for old rows.
+  attachments    LeaveAttachment[]
 
   @@index([employeeId, fromDate])
   @@index([status])
   @@map("leave_applications")
+}
+
+/// NEW — the supporting documents of a leave application (many per leave). Removing one unlinks it and
+/// deactivates the stored file; the file itself stays in private storage for the audit trail.
+model LeaveAttachment {
+  id            BigInt           @id @default(autoincrement())
+  applicationId Int
+  fileId        BigInt
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+
+  application LeaveApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  file        StoredFile       @relation(fields: [fileId], references: [id])
+
+  @@unique([applicationId, fileId])
+  @@index([applicationId])
+  @@map("leave_attachments")
 }
 
 /// A set of leave rules for a group of employees, valid for a date range. Statutory and company

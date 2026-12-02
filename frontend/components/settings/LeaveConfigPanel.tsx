@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { getParameters } from '../../lib/api';
+import { useToast } from '../../lib/toast';
 import { useAuth } from '../../lib/auth';
 import { UserType } from '../../lib/user-types';
 import { CountryItem, getCountries } from '../../lib/api';
@@ -10,7 +11,7 @@ import LeavePoliciesPanel from '../leave/LeavePoliciesPanel';
 
 const blankType: LeaveTypePayload = {
   code: '', name: '', isPaid: true, balanceTracking: true, accrual: 'NONE', annualDays: 0, allowHalfDay: true, allowNegative: false,
-  requiresDocument: false, documentAfterDays: 0, maxDaysPerRequest: null, isSandwichEligible: false, requiresApproval: true, isEncashable: false, excludeWeeklyOffs: true, excludeHolidays: true, resetBalance: true, carryForwardType: 'NONE', carryForwardRules: [], genderRestriction: null, maxTimesInService: null, eventWindowMonths: null, eventLabel: null, payPercent: 100, calendarStartMonth: 1, isCompOff: false, isActive: true,
+  requiresDocument: false, documentAfterDays: 0, maxDaysPerRequest: null, isSandwichEligible: false, requiresApproval: true, isEncashable: false, excludeWeeklyOffs: true, excludeHolidays: true, resetBalance: true, carryForwardType: 'NONE', carryForwardRules: [], genderRestriction: null, maxTimesInService: null, eventWindowMonths: null, eventLabel: null, payPercent: 100, unlockAfterTypeIds: [], variants: [], variantLabel: null, calendarStartMonth: 1, isCompOff: false, isActive: true,
   countryCodes: [],
 };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -49,7 +50,11 @@ export default function LeaveConfigPanel() {
   const [settings, setSettings] = useState<LeaveSettings | null>(null);
   const [editing, setEditing] = useState<{ id: number | null; form: LeaveTypePayload } | null>(null);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const toast = useToast();
+  /** Messages (saved, accrual result) appear as toasts; an empty message does nothing. */
+  const setNotice = (m: string) => {
+    if (m) toast.success(m);
+  };
   const [saving, setSaving] = useState(false);
   const [countries, setCountries] = useState<CountryItem[]>([]);
 
@@ -85,7 +90,6 @@ export default function LeaveConfigPanel() {
       if (editing.id === null) await createLeaveType(payload);
       else await updateLeaveType(editing.id, payload);
       setEditing(null);
-      setNotice('Leave type saved');
       await load();
     } catch (e: any) {
       setError(e.message || 'Could not save');
@@ -100,7 +104,6 @@ export default function LeaveConfigPanel() {
     setNotice('');
     try {
       await saveLeaveSettings({ ...settings, compOffCreditDays: Number(settings.compOffCreditDays), compOffExpiryDays: settings.compOffExpiryDays ? Number(settings.compOffExpiryDays) : null });
-      setNotice('Settings saved');
       await load();
     } catch (e: any) {
       setError(e.message || 'Could not save');
@@ -117,7 +120,6 @@ export default function LeaveConfigPanel() {
     setNotice('');
     try {
       await deleteLeaveType(t.id);
-      setNotice('Leave type deleted');
       await load();
     } catch (e: any) {
       setError(e.message || 'Could not delete');
@@ -154,7 +156,6 @@ export default function LeaveConfigPanel() {
         ))}
       </div>
       {error && !editing && <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
-      {notice && <p className="rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-sm text-green-700">{notice}</p>}
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -362,6 +363,23 @@ export default function LeaveConfigPanel() {
               <label className="block text-sm font-medium text-gray-700">Must be taken within (months)<input type="number" min="1" placeholder="No limit" className={fieldClass} value={editing.form.eventWindowMonths ?? ''} onChange={(e) => setF({ eventWindowMonths: e.target.value ? Number(e.target.value) : null })} /></label>
               <label className="block text-sm font-medium text-gray-700">…of this date<input disabled={!editing.form.eventWindowMonths} className={fieldClass} placeholder="Child's date of birth" value={editing.form.eventLabel ?? ''} onChange={(e) => setF({ eventLabel: e.target.value || null })} /></label>
               <label className="block text-sm font-medium text-gray-700">Salary paid (%)<input type="number" min="0" max="100" className={fieldClass} value={editing.form.payPercent} onChange={(e) => setF({ payPercent: Number(e.target.value) })} /></label>
+              <label className="col-span-2 block text-sm font-medium text-gray-700">Available only after these are used up
+                <Select multiple className={fieldClass} values={(editing.form.unlockAfterTypeIds ?? []).map(String)} onValuesChange={(v) => setF({ unlockAfterTypeIds: v.map(Number) })} options={types.filter((t) => t.balanceTracking && t.id !== editing.id).map((t) => ({ value: String(t.id), label: t.name }))} allText="Always available" noun="leave types" placeholder="Always available" />
+                <span className="mt-1 block text-xs text-gray-500">The employee sees this leave type only when the balance of every chosen type is zero (for example half-pay medical leave after the full-pay medical leave).</span>
+              </label>
+              <div className="col-span-2 space-y-2 rounded-lg border border-gray-200 p-3">
+                <p className="text-sm font-medium text-gray-700">Choices when applying (optional)</p>
+                <p className="text-xs text-gray-500">For example bereavement by relationship. The employee picks one, and each choice has its own longest leave.</p>
+                {(editing.form.variants ?? []).length > 0 && <input className={fieldClass} placeholder="What the choice is called, for example Relationship" value={editing.form.variantLabel ?? ''} onChange={(e) => setF({ variantLabel: e.target.value || null })} />}
+                {(editing.form.variants ?? []).map((v, i) => (
+                  <div key={i} className="grid grid-cols-[1fr_6rem_auto] items-center gap-2">
+                    <input className={fieldClass} placeholder="Choice" value={v.label} onChange={(e) => setF({ variants: editing.form.variants.map((x, k) => (k === i ? { ...x, label: e.target.value } : x)) })} />
+                    <input type="number" min="1" className={fieldClass} placeholder="Days" value={v.maxDays} onChange={(e) => setF({ variants: editing.form.variants.map((x, k) => (k === i ? { ...x, maxDays: Number(e.target.value) } : x)) })} />
+                    <button type="button" className="text-xs text-red-600" onClick={() => setF({ variants: editing.form.variants.filter((_, k) => k !== i) })}>Remove</button>
+                  </div>
+                ))}
+                <button type="button" className="text-sm text-blue-600" onClick={() => setF({ variants: [...(editing.form.variants ?? []), { label: '', maxDays: 1 }] })}>+ Add a choice</button>
+              </div>
               <p className="col-span-2 -mt-2 text-xs text-gray-500">100 is full pay, 50 half pay, 0 unpaid. It is kept for payroll; nothing pays it out yet.</p>
             </div>
           </Group>

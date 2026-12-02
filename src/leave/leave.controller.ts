@@ -1,4 +1,7 @@
-import { Body, Controller, Delete, Get, Ip, Param, ParseIntPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Ip, Param, ParseIntPipe, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Response } from 'express';
+import { UploadedFileLike } from '../common/services/file-storage.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -27,7 +30,10 @@ export class LeaveController {
   @Get('types')
   async types(@Query('scope') scope: string | undefined, @CurrentUser() u: CurrentUserPayload) {
     const country = scope === 'mine' ? await this.service.myCountry(u) : undefined;
-    return ok(await this.config.types(true, country), 'Leave types retrieved');
+    const types = await this.config.types(true, country);
+    if (scope !== 'mine') return ok(types, 'Leave types retrieved');
+    const locked = await this.service.myLockedTypeIds(u);
+    return ok(types.filter((t: { id: number }) => !locked.has(t.id)), 'Leave types retrieved');
   }
 
   @Get('balances')
@@ -43,6 +49,12 @@ export class LeaveController {
   @Post('applications')
   async apply(@Body() dto: LeaveRequestDto, @CurrentUser() u: CurrentUserPayload, @Ip() ip: string) {
     return ok(await this.service.apply(u, dto, ip), 'Leave applied');
+  }
+
+  /** The employee edits their own leave while it is waiting for a decision. */
+  @Put('applications/:id')
+  async update(@Param('id', ParseIntPipe) id: number, @Body() dto: LeaveRequestDto, @CurrentUser() u: CurrentUserPayload, @Ip() ip: string) {
+    return ok(await this.service.update(u, id, dto, ip), 'Leave updated');
   }
 
   @Get('applications/me')
@@ -64,6 +76,41 @@ export class LeaveController {
   @Get('applications/team')
   async team(@Query('status') status: string | undefined, @CurrentUser() u: CurrentUserPayload) {
     return ok(await this.service.team(u, status), 'Applications retrieved');
+  }
+
+  @Post('applications/:id/attachment')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  async attach(@Param('id', ParseIntPipe) id: number, @UploadedFile() file: UploadedFileLike | undefined, @CurrentUser() u: CurrentUserPayload, @Ip() ip: string) {
+    return ok(await this.service.attach(u, id, file, ip), 'Document attached');
+  }
+
+  @Get('applications/:id/attachments')
+  async listAttachments(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: CurrentUserPayload) {
+    return ok(await this.service.listAttachments(u, id), 'Documents retrieved');
+  }
+
+  @Get('applications/:id/attachments/:fileId')
+  async attachment(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @CurrentUser() u: CurrentUserPayload,
+    @Res() res: Response,
+  ) {
+    const { stream, name, mimeType } = await this.service.attachment(u, id, fileId);
+    res.setHeader('Content-Type', mimeType || 'application/octet-stream');
+    res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(name)}"`);
+    stream.pipe(res);
+  }
+
+  @Delete('applications/:id/attachments/:fileId')
+  async removeAttachment(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('fileId', ParseIntPipe) fileId: number,
+    @CurrentUser() u: CurrentUserPayload,
+    @Ip() ip: string,
+  ) {
+    await this.service.removeAttachment(u, id, fileId, ip);
+    return ok(null, 'Document removed');
   }
 
   @Put('applications/:id/decision')
