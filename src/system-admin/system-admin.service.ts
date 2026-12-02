@@ -271,7 +271,7 @@ export class SystemAdminService {
     });
     const file = column === 'logoFileId' ? branding?.logoFile : branding?.faviconFile;
     if (!file) throw new NotFoundException('Not set');
-    return { stream: this.storage.readFile(file.storageKey), mimeType: file.mimeType };
+    return { stream: await this.storage.readFile(file.storageKey), mimeType: file.mimeType };
   }
 
   /* -------------------------------------------------------------- module configuration (§G) */

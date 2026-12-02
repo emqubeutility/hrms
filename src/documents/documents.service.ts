@@ -336,7 +336,7 @@ export class DocumentsService {
     });
     if (!docFile) throw new NotFoundException('File not found');
 
-    const stream = this.storage.readFile(docFile.file.storageKey);
+    const stream = await this.storage.readFile(docFile.file.storageKey);
     return {
       stream,
       fileName: docFile.file.originalName,

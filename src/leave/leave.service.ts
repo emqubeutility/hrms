@@ -380,7 +380,7 @@ export class LeaveService {
     });
     if (!link || !link.file.isActive) throw new NotFoundException('There is no such document on this leave');
     await this.assertCanSeeLeave(user, link.application);
-    return { stream: this.files.readFile(link.file.storageKey), name: link.file.originalName, mimeType: link.file.mimeType };
+    return { stream: await this.files.readFile(link.file.storageKey), name: link.file.originalName, mimeType: link.file.mimeType };
   }
 
   /** Removes one document from a leave that is still waiting for a decision (the employee or HR). */

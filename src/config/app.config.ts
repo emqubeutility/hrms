@@ -16,6 +16,8 @@ export default registerAs('app', () => ({
   },
   storage: {
     documentsPath: process.env.DOCUMENT_STORAGE_PATH ?? './private-storage/documents',
+    // 'local' (default, disk) or 'cloudinary' (needs CLOUDINARY_URL). Vercel has no persistent disk, so use cloudinary there.
+    driver: process.env.FILE_STORAGE_DRIVER ?? 'local',
   },
   security: {
     bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS ?? '12', 10),

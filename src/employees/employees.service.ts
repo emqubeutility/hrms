@@ -478,7 +478,7 @@ export class EmployeesService {
     if (!file) throw new NotFoundException('No photo uploaded');
     let stream;
     try {
-      stream = this.storage.readFile(file.storageKey);
+      stream = await this.storage.readFile(file.storageKey);
     } catch {
       throw new NotFoundException('Photo file is missing from storage');
     }
