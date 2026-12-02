@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { Prisma } from '@prisma/client';
@@ -166,7 +167,32 @@ export class DocumentsService {
     return { issueDate: issue, expiryDate: expiry };
   }
 
+  /**
+   * Types with allowMultiple = false: an employee can hold only one active document of that type.
+   * `excludeId` is the document being edited, so it does not clash with itself.
+   */
+  private async assertMultipleAllowed(profileId: number, documentTypeId: number, excludeId?: bigint) {
+    const type = await this.prisma.documentType.findUnique({
+      where: { id: documentTypeId },
+      select: { name: true, allowMultiple: true },
+    });
+    if (!type || type.allowMultiple) return;
+    const existing = await this.prisma.document.findFirst({
+      where: {
+        profileId,
+        documentTypeId,
+        isActive: true,
+        ...(excludeId !== undefined && { id: { not: excludeId } }),
+      },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ConflictException(`${type.name} can be added only once for this employee`);
+    }
+  }
+
   async create(dto: CreateDocumentDto, actorProfileId?: number, ip?: string) {
+    await this.assertMultipleAllowed(dto.profileId, dto.documentTypeId);
     const dates = await this.resolveDates(dto.documentTypeId, dto.issueDate, dto.expiryDate);
     const identityNoEnc = this.pii.encrypt(dto.identityNo);
     const identityNoHash = this.pii.hash(dto.identityNo);
@@ -212,6 +238,10 @@ export class DocumentsService {
     const documentId = typeof id === 'number' ? BigInt(id) : id;
     const existing = await this.prisma.document.findUnique({ where: { id: documentId } });
     if (!existing) throw new NotFoundException('Document not found');
+
+    if (dto.documentTypeId !== undefined && dto.documentTypeId !== existing.documentTypeId) {
+      await this.assertMultipleAllowed(existing.profileId, dto.documentTypeId, documentId);
+    }
 
     const data: Prisma.DocumentUncheckedUpdateInput = {};
     if (dto.documentTypeId !== undefined) data.documentTypeId = dto.documentTypeId;

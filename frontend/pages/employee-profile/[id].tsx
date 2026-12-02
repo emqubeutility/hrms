@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { useAuth } from '../../lib/auth';
 import { useToast } from '../../lib/toast';
@@ -332,6 +332,39 @@ export default function EmployeeProfilePage() {
     .find((f) => f.key === 'legalEntityCountry')?.options ?? []) as string[];
   const CURRENCY_BY_COUNTRY: Record<string, string> = { IN: 'INR', AE: 'AED', GB: 'GBP', US: 'USD' };
 
+  // Reporting managers are limited to the chosen branch. Executives are never offered (the server excludes them too).
+  const limitManagers = (f: any) => {
+    const b = String(values.organization?.branch ?? '');
+    if (!b || !f.optionItems) return f;
+    const items = f.optionItems.filter((o: any) => o.branchId === b);
+    return { ...f, optionItems: items, options: items.map((o: any) => o.value) };
+  };
+
+  // New employee: the chosen branch sets the country (so the layout and currency follow it).
+  // When only one branch is available to this user, it is selected automatically.
+  const branchOptions = (sections.flatMap((s) => s.groups.flatMap((g) => g.fields ?? [])).find((f) => f.key === 'branch')?.optionItems ?? []) as { value: string; label: string; country?: string }[];
+  const pickedBranch = String(values.organization?.branch ?? '');
+  useEffect(() => {
+    if (!isNew) return;
+    if (!pickedBranch && branchOptions.length === 1) {
+      setField('organization', 'branch', branchOptions[0].value);
+      return;
+    }
+    const country = branchOptions.find((o) => o.value === pickedBranch)?.country;
+    if (country && headerCountryOptions.includes(country) && country !== chosenCountry) {
+      setField('organization', 'legalEntityCountry', country);
+    }
+  }, [isNew, pickedBranch, branchOptions.length, chosenCountry]);
+
+  // New employee: the payroll site defaults to the chosen branch. If the user has picked a different payroll site, it is kept.
+  const defaultPayrollSite = useRef('');
+  useEffect(() => {
+    if (!isNew || !pickedBranch) return;
+    const payroll = String(values.organization?.payrollSite ?? '');
+    if (!payroll || payroll === defaultPayrollSite.current) setField('organization', 'payrollSite', pickedBranch);
+    defaultPayrollSite.current = pickedBranch;
+  }, [isNew, pickedBranch]);
+
   const sectionCustom = (key: string) => (data?.customFields ?? []).filter((c) => c.tabKey === key);
   const isDirty = (key: string) => {
     const v = JSON.stringify(values[key] ?? {}) !== JSON.stringify(saved[key] ?? {});
@@ -638,7 +671,7 @@ export default function EmployeeProfilePage() {
           // Country of employment is shown and changed in the header, not on the Organization tab.
           .filter((f) => !(sec === 'organization' && f.key === 'legalEntityCountry'))
           .filter((f) => !f.showWhen || String(v[f.showWhen.key] ?? '') === f.showWhen.equals)
-          .map((f) => renderField(sec, f, v[f.key], (val) => setField(sec, f.key, val), f.key))}
+          .map((f) => renderField(sec, f.key === 'reportingManager' ? limitManagers(f) : f, v[f.key], (val) => setField(sec, f.key, val), f.key))}
       </div>
     );
   };
@@ -713,6 +746,7 @@ export default function EmployeeProfilePage() {
           <div><p className="text-xs text-gray-500">Employment type</p><p className="text-sm font-medium text-gray-900">{values.employment?.employmentType || '—'}</p></div>
           <div><p className="text-xs text-gray-500">Joining date</p><p className="text-sm font-medium text-gray-900">{values.employment?.dateOfJoining || '—'}</p></div>
           <div><p className="text-xs text-gray-500">Reporting manager</p><p className="text-sm font-medium text-gray-900">{managerLabel || '—'}</p></div>
+          {!isNew && (
           <div>
             <p className="text-xs text-gray-500">Country · currency</p>
             {canEdit ? (
@@ -733,6 +767,7 @@ export default function EmployeeProfilePage() {
               <p className="text-sm font-medium text-gray-900">{emp.country} · {emp.currency}</p>
             )}
           </div>
+          )}
         </div>
       </section>
 

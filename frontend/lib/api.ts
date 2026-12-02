@@ -537,6 +537,8 @@ export interface MasterItem {
 
 export interface DocumentTypeItem extends MasterItem {
   hasExpiry: boolean;
+  /** false = an employee can hold only one active document of this type. */
+  allowMultiple: boolean;
   /** Country.isoCode values this type applies to. Empty = every country. */
   countryCodes: string[];
 }
@@ -617,10 +619,10 @@ export async function deactivateShift(id: number) {
 export async function getDocumentTypes(params?: Record<string, string | number | boolean>) {
   return request<DocumentTypeItem[]>(`/masters/document-types${mastersQuery(params)}`);
 }
-export async function createDocumentType(payload: MasterItemPayload & { hasExpiry?: boolean; countryCodes?: string[] }) {
+export async function createDocumentType(payload: MasterItemPayload & { hasExpiry?: boolean; allowMultiple?: boolean; countryCodes?: string[] }) {
   return request<DocumentTypeItem>('/masters/document-types', { method: 'POST', body: JSON.stringify(payload) });
 }
-export async function updateDocumentType(id: number, payload: Partial<MasterItemPayload> & { hasExpiry?: boolean; countryCodes?: string[] }) {
+export async function updateDocumentType(id: number, payload: Partial<MasterItemPayload> & { hasExpiry?: boolean; allowMultiple?: boolean; countryCodes?: string[] }) {
   return request<DocumentTypeItem>(`/masters/document-types/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
 }
 export async function deactivateDocumentType(id: number) {
@@ -743,7 +745,7 @@ export interface ProfileFieldDef {
   /** Only shown when another field in the same section equals this value. */
   showWhen?: { key: string; equals: string };
   /** Value/label pairs (e.g. employee id → name) when the stored value is not the label. */
-  optionItems?: { value: string; label: string }[];
+  optionItems?: { value: string; label: string; country?: string; branchId?: string }[];
 }
 
 export interface ProfileRowsDef {

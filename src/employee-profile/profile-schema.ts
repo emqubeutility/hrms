@@ -55,6 +55,10 @@ export interface FieldDef {
 export interface OptionItem {
   value: string;
   label: string;
+  /** Branches: the branch's country (Country.isoCode), '' when not set. */
+  country?: string;
+  /** Employees: the employee's branch id, '' when none. Used to limit reporting managers to the chosen branch. */
+  branchId?: string;
 }
 
 /** Master-data option lists injected into the schema per request. */

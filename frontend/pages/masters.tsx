@@ -42,6 +42,7 @@ const api = {
 const emptyForm = {
   name: '',
   hasExpiry: false,
+  allowMultiple: true,
   countryCodes: [] as string[],
 };
 
@@ -109,7 +110,13 @@ export default function MastersPage() {
 
   const startEdit = (item: MasterItem) => {
     setEditingId(item.id);
-    setForm({ ...emptyForm, name: item.name, hasExpiry: !!(item as DocumentTypeItem).hasExpiry, countryCodes: (item as DocumentTypeItem).countryCodes ?? [] });
+    setForm({
+      ...emptyForm,
+      name: item.name,
+      hasExpiry: !!(item as DocumentTypeItem).hasExpiry,
+      allowMultiple: (item as DocumentTypeItem).allowMultiple ?? true,
+      countryCodes: (item as DocumentTypeItem).countryCodes ?? [],
+    });
     setError('');
     setNotice('');
   };
@@ -135,7 +142,7 @@ export default function MastersPage() {
     try {
       const { create, update } = api[activeTab];
       if (activeTab === 'document-types') {
-        const dp = { name: form.name.trim(), hasExpiry: form.hasExpiry, countryCodes: form.countryCodes };
+        const dp = { name: form.name.trim(), hasExpiry: form.hasExpiry, allowMultiple: form.allowMultiple, countryCodes: form.countryCodes };
         if (editingId === 'new') await (create as typeof createDocumentType)(dp);
         else await (update as typeof updateDocumentType)(editingId as number, dp);
       } else {
@@ -298,7 +305,10 @@ export default function MastersPage() {
                         <td className={`px-4 py-3 font-medium ${item.isActive ? 'text-gray-900' : 'text-gray-400 line-through'}`}>{item.name}</td>
                         {isDocTypes && (
                           <>
-                            <td className="px-4 py-3 text-gray-700">{(item as DocumentTypeItem).hasExpiry ? 'Issue + expiry required' : 'No expiry'}</td>
+                            <td className="px-4 py-3 text-gray-700">
+                              {(item as DocumentTypeItem).hasExpiry ? 'Issue + expiry required' : 'No expiry'}
+                              <span className="block text-xs text-gray-500">{(item as DocumentTypeItem).allowMultiple === false ? 'Unique: one per employee' : 'Multiple allowed'}</span>
+                            </td>
                             <td className="px-4 py-3 text-gray-700">{countryLabel((item as DocumentTypeItem).countryCodes)}</td>
                           </>
                         )}
@@ -384,6 +394,17 @@ export default function MastersPage() {
                       <span className="block text-gray-500">Issue date and expiry date become required for documents of this type.</span>
                     </span>
                   </label>
+                  <fieldset className="rounded-lg border border-gray-200 p-3 text-sm text-gray-700">
+                    <legend className="px-1 font-medium">How many can an employee have?</legend>
+                    <label className="flex items-start gap-3 py-1">
+                      <input type="radio" name="allowMultiple" className="mt-0.5" checked={form.allowMultiple} onChange={() => setForm({ ...form, allowMultiple: true })} />
+                      <span><span className="font-medium">Multiple</span><span className="block text-gray-500">Any number of documents of this type, e.g. visas or certificates.</span></span>
+                    </label>
+                    <label className="flex items-start gap-3 py-1">
+                      <input type="radio" name="allowMultiple" className="mt-0.5" checked={!form.allowMultiple} onChange={() => setForm({ ...form, allowMultiple: false })} />
+                      <span><span className="font-medium">Unique</span><span className="block text-gray-500">Only one active document of this type per employee, e.g. Passport.</span></span>
+                    </label>
+                  </fieldset>
                 </>
               )}
 

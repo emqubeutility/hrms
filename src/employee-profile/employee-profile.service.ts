@@ -125,7 +125,7 @@ export class EmployeeProfileService {
       this.prisma.branch.findMany({
         where: { isActive: true, ...(branchAccess ? { id: { in: branchAccess } } : {}) },
         orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-        select: { id: true, name: true },
+        select: { id: true, name: true, countryCode: true },
       }),
       this.prisma.employee.findMany({
         where: {
@@ -137,7 +137,7 @@ export class EmployeeProfileService {
             { profileSections: { some: { sectionKey: 'access', data: { path: ['accessRole'], equals: 'Executive' } } } },
           ],
         },
-        select: { id: true, employeeCode: true, profile: { select: { name: true, lastName: true } } },
+        select: { id: true, employeeCode: true, branchId: true, profile: { select: { name: true, lastName: true } } },
         orderBy: { profile: { name: 'asc' } },
         take: 1000,
       }),
@@ -163,9 +163,10 @@ export class EmployeeProfileService {
       weeklyOffs: weeklyOffs.map((w) => w.name),
       shifts: shifts.map((s) => ({ value: String(s.id), label: s.name })),
       overtimeConfigurations: overtimeConfigs.map((c) => ({ value: String(c.id), label: c.name })),
-      branches: branches.map((b) => ({ value: String(b.id), label: b.name })),
+      branches: branches.map((b) => ({ value: String(b.id), label: b.name, country: b.countryCode ?? '' })),
       employees: employees.map((e) => ({
         value: String(e.id),
+        branchId: e.branchId ? String(e.branchId) : '',
         label: `${[e.profile.name, e.profile.lastName].filter(Boolean).join(' ')} (${e.employeeCode})`,
       })),
     };

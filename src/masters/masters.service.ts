@@ -247,11 +247,18 @@ export class MastersService {
   ) {
     const countryCodes = (await this.validateCountryCodes(dto.countryCodes)) ?? [];
     const created = await this.prisma.documentType.create({
-      data: { name: dto.name.trim(), isActive: dto.isActive ?? true, hasExpiry: dto.hasExpiry ?? false, countryCodes },
+      data: {
+        name: dto.name.trim(),
+        isActive: dto.isActive ?? true,
+        hasExpiry: dto.hasExpiry ?? false,
+        allowMultiple: dto.allowMultiple ?? true,
+        countryCodes,
+      },
     });
     await this.auditMaster('DOCUMENT_TYPE_CREATED', created.id, actorProfileId, ip, {
       name: created.name,
       hasExpiry: created.hasExpiry,
+      allowMultiple: created.allowMultiple,
       countryCodes: created.countryCodes,
     });
     return created;
@@ -271,6 +278,7 @@ export class MastersService {
         ...(dto.name !== undefined && { name: dto.name.trim() }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
         ...(dto.hasExpiry !== undefined && { hasExpiry: dto.hasExpiry }),
+        ...(dto.allowMultiple !== undefined && { allowMultiple: dto.allowMultiple }),
         ...(countryCodes !== undefined && { countryCodes }),
       },
     });

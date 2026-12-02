@@ -15,6 +15,11 @@ export class CreateDocumentTypeDto {
   @IsBoolean()
   hasExpiry?: boolean;
 
+  /** false = one document of this type per employee (e.g. Passport). Omitted/true = many. */
+  @IsOptional()
+  @IsBoolean()
+  allowMultiple?: boolean;
+
   /** Country.isoCode values this type applies to (checked against the Countries list). Empty/omitted = every country. */
   @IsOptional()
   @IsArray()

@@ -663,6 +663,8 @@ model DocumentType {
   /// NEW: when true, documents of this type must carry issue and expiry dates
   /// (and feed the expiry scheduler). When false, dates are not collected.
   hasExpiry    Boolean  @default(false)
+  /// false = an employee can hold only one active document of this type (e.g. Passport). true = many.
+  allowMultiple Boolean @default(true)
   /// NEW: the countries (Country.isoCode) this document type applies to. Empty = every country.
   countryCodes String[] @default([])
 
