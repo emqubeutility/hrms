@@ -1,12 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
-import { getDocuments, createDocument, attachDocumentFile, getDocumentTypes, getEmployee, getEmployees, Document, DocumentTypeItem, Employee } from '../lib/api';
+import { getDocuments, createDocument, updateDocument, attachDocumentFile, getDocumentTypes, getEmployee, getEmployees, Document, DocumentTypeItem, Employee } from '../lib/api';
 import Select from '../components/Select';
 import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
 
 export default function DocumentsPage() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  // System Admin (3) and HR Admin (4) can edit documents; the API enforces the same.
+  const canEdit = user?.userTypeId === 3 || user?.userTypeId === 4;
+  const [editing, setEditing] = useState<Document | null>(null);
+  const [editError, setEditError] = useState('');
+  const [editForm, setEditForm] = useState<any>({ documentTypeId: '', documentTitle: '', issueDate: '', expiryDate: '', identityNo: '', remarks: '', isSelf: true, isActive: true });
   const [documents, setDocuments] = useState<Document[]>([]);
   const [pagination, setPagination] = useState<any>(null);
   const [page, setPage] = useState(1);
@@ -126,6 +131,56 @@ export default function DocumentsPage() {
     }
   };
 
+  const openEdit = (d: Document) => {
+    setEditError('');
+    setEditForm({
+      documentTypeId: String(d.documentTypeId),
+      documentTitle: d.documentTitle ?? '',
+      issueDate: d.issueDate ? d.issueDate.slice(0, 10) : '',
+      expiryDate: d.expiryDate ? d.expiryDate.slice(0, 10) : '',
+      identityNo: '', // stored encrypted; leave blank to keep the current number
+      remarks: d.remarks ?? '',
+      isSelf: d.isSelf,
+      isActive: d.isActive,
+    });
+    setEditing(d);
+  };
+
+  const editType = documentTypes.find((dt) => String(dt.id) === String(editForm.documentTypeId));
+  const editNeedsDates = !!editType?.hasExpiry;
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    if (editNeedsDates) {
+      if (!editForm.issueDate || !editForm.expiryDate) {
+        setEditError(`${editType!.name} requires both an issue date and an expiry date`);
+        return;
+      }
+      if (editForm.expiryDate < editForm.issueDate) {
+        setEditError('Expiry date cannot be before the issue date');
+        return;
+      }
+    }
+    setEditError('');
+    try {
+      await updateDocument(editing.id, {
+        documentTypeId: parseInt(editForm.documentTypeId, 10),
+        documentTitle: editForm.documentTitle || undefined,
+        remarks: editForm.remarks || undefined,
+        isSelf: editForm.isSelf,
+        isActive: editForm.isActive,
+        // A blank identity number keeps the stored one.
+        ...(editForm.identityNo ? { identityNo: editForm.identityNo } : {}),
+        ...(editNeedsDates ? { issueDate: editForm.issueDate, expiryDate: editForm.expiryDate } : {}),
+      });
+      setEditing(null);
+      loadDocuments();
+    } catch (err: any) {
+      setEditError(err.message || 'Failed to update document');
+    }
+  };
+
   const formatDate = (date?: string) => {
     if (!date) return '—';
     return new Date(date).toLocaleDateString();
@@ -139,7 +194,11 @@ export default function DocumentsPage() {
           <p className="text-gray-500 mt-1">Manage employee documents and expiry tracking.</p>
         </div>
         <button
-          onClick={() => setShowCreate(true)}
+          onClick={() => {
+            setForm({ profileId: '', documentTypeId: '', issueDate: '', expiryDate: '', identityNo: '', documentTitle: '', remarks: '', isSelf: true });
+            setSelectedFile(null);
+            setShowCreate(true);
+          }}
           className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition"
         >
           + Add Document
@@ -158,13 +217,14 @@ export default function DocumentsPage() {
               <th className="px-6 py-3 font-semibold text-gray-700">Issue Date</th>
               <th className="px-6 py-3 font-semibold text-gray-700">Expiry Date</th>
               <th className="px-6 py-3 font-semibold text-gray-700">Files</th>
+              {canEdit && <th className="px-6 py-3 font-semibold text-gray-700" />}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {loading ? (
-              <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-400">Loading...</td></tr>
+              <tr><td colSpan={canEdit ? 7 : 6} className="px-6 py-8 text-center text-gray-400">Loading...</td></tr>
             ) : documents.length === 0 ? (
-              <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-400">No documents found.</td></tr>
+              <tr><td colSpan={canEdit ? 7 : 6} className="px-6 py-8 text-center text-gray-400">No documents found.</td></tr>
             ) : (
               documents.map((d) => (
                 <tr key={d.id} className="hover:bg-gray-50">
@@ -174,6 +234,11 @@ export default function DocumentsPage() {
                   <td className="px-6 py-4 text-gray-600">{formatDate(d.issueDate)}</td>
                   <td className="px-6 py-4 text-gray-600">{formatDate(d.expiryDate)}</td>
                   <td className="px-6 py-4 text-gray-600">{d.files?.length || 0}</td>
+                  {canEdit && (
+                    <td className="px-6 py-4 text-right">
+                      <button type="button" onClick={() => openEdit(d)} className="text-sm font-medium text-blue-600 hover:text-blue-800">Edit</button>
+                    </td>
+                  )}
                 </tr>
               ))
             )}
@@ -188,11 +253,10 @@ export default function DocumentsPage() {
       )}
 
       {showCreate && (
-        <Modal title="Create Document" size="md" onClose={() => setShowCreate(false)}>
+        <Modal title="Create Document" size="lg" onClose={() => setShowCreate(false)}>
             <form onSubmit={handleCreate} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <input type="search" placeholder="Search employee…" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none focus:ring-2 focus:ring-blue-500" />
                   <Select required aria-label="Employee" value={form.profileId} onChange={(e) => setForm({ ...form, profileId: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
                     <option value="">Select employee…</option>
                     {employees.map((emp) => (
@@ -242,6 +306,54 @@ export default function DocumentsPage() {
                 <button type="submit" className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">Create</button>
               </div>
             </form>
+        </Modal>
+      )}
+
+      {editing && (
+        <Modal title="Edit Document" size="lg" onClose={() => setEditing(null)}>
+          <form onSubmit={handleUpdate} className="space-y-4">
+            <p className="text-sm text-gray-500">{editing.profile?.name} {editing.profile?.lastName}</p>
+            <Select required aria-label="Document type" value={editForm.documentTypeId} onChange={(e) => setEditForm({ ...editForm, documentTypeId: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">Document Type</option>
+              {documentTypes.map((dt) => <option key={dt.id} value={dt.id}>{dt.name}{dt.hasExpiry ? ' (expires)' : ''}</option>)}
+              {!documentTypes.some((dt) => String(dt.id) === String(editForm.documentTypeId)) && editing && (
+                <option value={editing.documentTypeId}>{editing.documentType?.name}</option>
+              )}
+            </Select>
+            <input placeholder="Document Title" value={editForm.documentTitle} onChange={(e) => setEditForm({ ...editForm, documentTitle: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+            {editNeedsDates && (
+              <div className="grid grid-cols-2 gap-4">
+                <label className="block text-sm font-medium text-gray-700">
+                  Issue date <span className="text-red-500">*</span>
+                  <input required type="date" value={editForm.issueDate} max={editForm.expiryDate || undefined} onChange={(e) => setEditForm({ ...editForm, issueDate: e.target.value })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+                </label>
+                <label className="block text-sm font-medium text-gray-700">
+                  Expiry date <span className="text-red-500">*</span>
+                  <input required type="date" value={editForm.expiryDate} min={editForm.issueDate || undefined} onChange={(e) => setEditForm({ ...editForm, expiryDate: e.target.value })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+                </label>
+              </div>
+            )}
+            <input placeholder="Identity No (leave blank to keep current)" value={editForm.identityNo} onChange={(e) => setEditForm({ ...editForm, identityNo: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+            <textarea placeholder="Remarks" value={editForm.remarks} onChange={(e) => setEditForm({ ...editForm, remarks: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" rows={3} />
+
+            <div className="flex flex-wrap gap-6">
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={editForm.isSelf} onChange={(e) => setEditForm({ ...editForm, isSelf: e.target.checked })} className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                Self-service document
+              </label>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input type="checkbox" checked={editForm.isActive} onChange={(e) => setEditForm({ ...editForm, isActive: e.target.checked })} className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                Active
+              </label>
+            </div>
+
+            {editError && <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{editError}</div>}
+
+            <div className="flex justify-end gap-3 pt-4">
+              <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition">Cancel</button>
+              <button type="submit" className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition">Save</button>
+            </div>
+          </form>
         </Modal>
       )}
     </div>

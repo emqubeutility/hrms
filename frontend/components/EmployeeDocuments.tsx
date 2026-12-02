@@ -180,7 +180,7 @@ export default function EmployeeDocuments({ employeeId, canEdit }: { employeeId:
       {notice && <p className="rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-sm text-green-700">{notice}</p>}
 
       {canEdit && !adding && (
-        <button type="button" onClick={() => { setAdding(true); setNotice(''); }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
+        <button type="button" onClick={() => { setForm(emptyForm); setFile(null); setAdding(true); setNotice(''); }} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700">
           + Add document
         </button>
       )}

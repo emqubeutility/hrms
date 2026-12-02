@@ -639,6 +639,14 @@ export async function createDocument(payload: CreateDocumentPayload) {
   });
 }
 
+/** HR and System Admin only: change a document's details. Send only the fields that changed. */
+export async function updateDocument(id: number, payload: Partial<CreateDocumentPayload> & { isActive?: boolean }) {
+  return request<Document>(`/documents/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function attachDocumentFile(documentId: number, file: File) {
   const formData = new FormData();
   formData.append('file', file);

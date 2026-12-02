@@ -199,7 +199,10 @@ export default function UsersPage() {
           <p className="text-gray-500 mt-1">Manage site users and their access.</p>
         </div>
         <button
-          onClick={() => setShowCreate(true)}
+          onClick={() => {
+            setForm({ profileId: '', email: '', username: '', password: '', userTypeId: '', allBranches: true, branchIds: [] });
+            setShowCreate(true);
+          }}
           className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition"
         >
           + Add User
