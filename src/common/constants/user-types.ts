@@ -6,4 +6,6 @@ export enum UserType {
   Manager = 2,
   SystemAdmin = 3,
   HRAdmin = 4,
+  /** Public Relations Officer: reads employees and documents in their branches, edits documents, cannot edit profiles. */
+  PRO = 5,
 }

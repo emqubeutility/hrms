@@ -155,6 +155,7 @@ async function seedParameterTypesAndParameters() {
       { id: 1002, text: 'Manager', value: 2, order: 2, visible: true },
       { id: 1003, text: 'SystemAdmin', value: 3, order: 3, visible: true },
       { id: 1004, text: 'HRAdmin', value: 4, order: 4, visible: true },
+      { id: 1005, text: 'PRO', value: 5, order: 5, visible: true },
     ]},
     32: { name: 'Login Status', parameters: [
       { id: 1011, text: 'Active', value: 1, order: 1, visible: true },
@@ -354,6 +355,7 @@ async function seedUserTypes() {
     { id: 2, name: 'Manager', order: 2 },
     { id: 3, name: 'SystemAdmin', order: 3 },
     { id: 4, name: 'HRAdmin', order: 4 },
+    { id: 5, name: 'PRO', order: 5 },
   ];
 
   for (const t of types) {
@@ -432,11 +434,11 @@ interface MenuItemSeed {
 }
 
 const MENU_ITEMS: MenuItemSeed[] = [
-  { id: 500, name: 'Dashboard', pageUrl: '/', iconClass: 'fa fa-home', displayOrder: 1, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4] },
-  { id: 515, name: 'My profile', pageUrl: '/my-profile', iconClass: 'fa fa-id-card', displayOrder: 2, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4] },
+  { id: 500, name: 'Dashboard', pageUrl: '/', iconClass: 'fa fa-home', displayOrder: 1, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4, 5] },
+  { id: 515, name: 'My profile', pageUrl: '/my-profile', iconClass: 'fa fa-id-card', displayOrder: 2, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4, 5] },
   { id: 501, name: 'Employees', iconClass: 'fa fa-users', displayOrder: 3, isMainMenu: true, isActive: true },
-  { id: 510, name: 'Employee list', parentId: 501, pageUrl: '/employees', displayOrder: 1, isMainMenu: true, isActive: true, roles: [2, 3, 4] },
-  { id: 511, name: 'Documents', parentId: 501, pageUrl: '/documents', displayOrder: 2, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4] },
+  { id: 510, name: 'Employee list', parentId: 501, pageUrl: '/employees', displayOrder: 1, isMainMenu: true, isActive: true, roles: [2, 3, 4, 5] },
+  { id: 511, name: 'Documents', parentId: 501, pageUrl: '/documents', displayOrder: 2, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4, 5] },
   { id: 502, name: 'Time & Attendance', iconClass: 'fa fa-clock-o', displayOrder: 4, isMainMenu: true, isActive: true },
   { id: 520, name: 'Mark attendance', parentId: 502, pageUrl: '/attendance/mark', displayOrder: 1, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4] },
   { id: 521, name: 'My attendance', parentId: 502, pageUrl: '/attendance/my', displayOrder: 2, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4] },

@@ -75,6 +75,7 @@ const ROLE_LABEL: Record<number, string> = {
   [UserType.Manager]: 'Manager',
   [UserType.SystemAdmin]: 'System Admin',
   [UserType.HRAdmin]: 'HR Admin',
+  [UserType.PRO]: 'PRO',
 };
 
 /** Pages that work without signing in. Every other page sends a signed-out visitor to /login. */

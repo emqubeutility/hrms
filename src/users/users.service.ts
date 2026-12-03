@@ -424,7 +424,7 @@ export class UsersService {
 
   /** Only these user types can be limited to some branches; everyone else works in every branch. */
   private canBeBranchLimited(userTypeId: number) {
-    return userTypeId === UserType.Manager || userTypeId === UserType.HRAdmin;
+    return userTypeId === UserType.Manager || userTypeId === UserType.HRAdmin || userTypeId === UserType.PRO;
   }
 
   /**

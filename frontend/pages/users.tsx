@@ -99,7 +99,7 @@ export default function UsersPage() {
   };
 
   /** Only Managers and HR Admins can be limited to some branches. */
-  const hasBranchChoice = (userTypeId: string | number) => [UserType.Manager, UserType.HRAdmin].includes(Number(userTypeId));
+  const hasBranchChoice = (userTypeId: string | number) => [UserType.Manager, UserType.HRAdmin, UserType.PRO].includes(Number(userTypeId));
 
   const openEdit = (u: User) => {
     setEditingUser(u);

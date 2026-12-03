@@ -54,6 +54,10 @@ export class EmployeeProfileService {
     return HR_ROLES.includes(user.userTypeId);
   }
 
+  private isPro(user: CurrentUserPayload): boolean {
+    return user.userTypeId === UserType.PRO;
+  }
+
   /** Employee country drives address, bank, statutory, documents and currency (D-023). */
   private async countryOf(employeeId: number): Promise<CountryCode> {
     const row = await this.prisma.employeeProfileSection.findUnique({
@@ -191,7 +195,10 @@ export class EmployeeProfileService {
 
   private async visibleSections(user: CurrentUserPayload, country: CountryCode, lookups: Lookups): Promise<SectionDef[]> {
     const rules = await this.rules.rulesFor(country);
-    return buildSections(country, lookups, rules).filter((s) => !s.hrOnly || this.isHr(user));
+    // PRO sees the profile but not the bank and statutory details (the pay-related section).
+    return buildSections(country, lookups, rules).filter(
+      (s) => (!s.hrOnly || this.isHr(user)) && !(this.isPro(user) && s.key === 'bank'),
+    );
   }
 
   /* -------------------------------------------------------------- read */
@@ -203,7 +210,8 @@ export class EmployeeProfileService {
     const isManagerOfEmployee = !isSelf && !this.isHr(user) && employee.reportingToId !== null
       ? (await this.prisma.employee.findUnique({ where: { profileId: user.profileId }, select: { id: true } }))?.id === employee.reportingToId
       : false;
-    if (!this.isHr(user) && !isSelf && !isManagerOfEmployee) throw new ForbiddenException('You can only view your own profile or your team\'s');
+    // PRO may view any employee in their branches (read only; saving stays HR).
+    if (!this.isHr(user) && !this.isPro(user) && !isSelf && !isManagerOfEmployee) throw new ForbiddenException('You can only view your own profile or your team\'s');
 
     const country = await this.countryOf(employeeId);
     const sections = await this.visibleSections(user, country, await this.lookups(employeeId, user.branchAccess, country));
