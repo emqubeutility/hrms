@@ -38,6 +38,8 @@ import { ProfileRulesService } from './profile-rules.service';
 import { isFixedOvertime } from '../overtime/overtime-rules';
 
 const HR_ROLES = [UserType.SystemAdmin, UserType.HRAdmin];
+/** Profile sections a PRO may view: Personal, Employment, Organization, Statutory (bank) and Documents. */
+const PRO_PROFILE_SECTIONS = ['personal', 'employment', 'organization', 'bank', 'documents'];
 
 type SectionData = Record<string, unknown>;
 
@@ -195,10 +197,13 @@ export class EmployeeProfileService {
 
   private async visibleSections(user: CurrentUserPayload, country: CountryCode, lookups: Lookups): Promise<SectionDef[]> {
     const rules = await this.rules.rulesFor(country);
-    // PRO sees the profile but not the bank and statutory details (the pay-related section).
-    return buildSections(country, lookups, rules).filter(
-      (s) => (!s.hrOnly || this.isHr(user)) && !(this.isPro(user) && s.key === 'bank'),
-    );
+    // PRO sees only the sections it needs for visas and paperwork: Personal, Employment, Organization,
+    // Statutory (Bank & Statutory) and Documents.
+    return buildSections(country, lookups, rules).filter((s) => {
+      if (s.hrOnly && !this.isHr(user)) return false;
+      if (this.isPro(user)) return PRO_PROFILE_SECTIONS.includes(s.key);
+      return true;
+    });
   }
 
   /* -------------------------------------------------------------- read */
