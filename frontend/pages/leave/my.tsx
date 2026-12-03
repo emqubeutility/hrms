@@ -5,6 +5,7 @@ import { LEAVE_STATUS_LABEL, LeaveApplication, LeaveBalance, LeavePreview, Leave
 import { fieldClass } from '../../components/Drawer';
 import Select from '../../components/Select';
 import Modal from '../../components/Modal';
+import DateInput from '../../components/DateInput';
 import LeaveDocumentsModal from '../../components/leave/LeaveDocumentsModal';
 import Pagination from '../../components/Pagination';
 import { usePagedRows } from '../../lib/usePagedRows';
@@ -195,8 +196,8 @@ export default function MyLeavePage() {
             </Select>
           </label>
           <div className="grid grid-cols-2 gap-4">
-            <label className="block text-sm font-medium text-gray-700">From<input type="date" className={fieldClass} value={form.fromDate} onChange={(e) => setForm({ ...form, fromDate: e.target.value, toDate: form.toDate < e.target.value ? e.target.value : form.toDate })} /></label>
-            <label className="block text-sm font-medium text-gray-700">To<input type="date" min={form.fromDate} className={fieldClass} value={form.toDate} onChange={(e) => setForm({ ...form, toDate: e.target.value })} /></label>
+            <label className="block text-sm font-medium text-gray-700">From<DateInput className={fieldClass} value={form.fromDate} onChange={(v) => setForm({ ...form, fromDate: v, toDate: form.toDate < v ? v : form.toDate })} /></label>
+            <label className="block text-sm font-medium text-gray-700">To<DateInput min={form.fromDate} className={fieldClass} value={form.toDate} onChange={(v) => setForm({ ...form, toDate: v })} /></label>
           </div>
           {type?.variants?.length ? (
             <label className="block text-sm font-medium text-gray-700">{type.variantLabel || 'Choose one'}
@@ -207,7 +208,7 @@ export default function MyLeavePage() {
             </label>
           ) : null}
           {type?.eventWindowMonths ? (
-            <label className="block text-sm font-medium text-gray-700">{type.eventLabel || 'Event date'}<input type="date" className={fieldClass} value={form.eventDate} onChange={(e) => setForm({ ...form, eventDate: e.target.value })} />
+            <label className="block text-sm font-medium text-gray-700">{type.eventLabel || 'Event date'}<DateInput className={fieldClass} value={form.eventDate} onChange={(v) => setForm({ ...form, eventDate: v })} />
               <span className="mt-1 block text-xs text-gray-500">The leave must be taken within {type.eventWindowMonths} months of this date.</span>
             </label>
           ) : null}
@@ -277,10 +278,10 @@ export default function MyLeavePage() {
             </Select>
           </label>
           <label className="text-xs font-medium text-gray-600">From
-            <input type="date" className={`${fieldClass} !mt-1`} value={filters.from} max={filters.to || undefined} onChange={(e) => setFilters({ ...filters, from: e.target.value })} />
+            <DateInput className={`${fieldClass} !mt-1`} value={filters.from} max={filters.to || undefined} onChange={(v) => setFilters({ ...filters, from: v })} />
           </label>
           <label className="text-xs font-medium text-gray-600">To
-            <input type="date" className={`${fieldClass} !mt-1`} value={filters.to} min={filters.from || undefined} onChange={(e) => setFilters({ ...filters, to: e.target.value })} />
+            <DateInput className={`${fieldClass} !mt-1`} value={filters.to} min={filters.from || undefined} onChange={(v) => setFilters({ ...filters, to: v })} />
           </label>
           {filtered && <button type="button" onClick={() => setFilters({ status: '', leaveTypeId: '', from: '', to: '' })} className="pb-2 text-sm font-medium text-blue-600 hover:text-blue-800">Clear filters</button>}
           <p className="ml-auto pb-2 text-sm text-gray-500">{apps.length} application{apps.length === 1 ? '' : 's'}{filtered ? ' match' : ''}</p>

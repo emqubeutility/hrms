@@ -5,6 +5,8 @@ import { BrandingProvider } from '../lib/branding';
 import { BranchProvider, useBranch } from '../lib/branch';
 import { ToastProvider } from '../lib/toast';
 import '../styles/globals.css';
+import '@pglejzer/datepicker-ui/index.css';
+import '../styles/date-picker.css';
 
 /** Remounts the page when the branch changes, so its data reloads for the new branch. */
 function PageForBranch({ Component, pageProps }: Pick<AppProps, 'Component' | 'pageProps'>) {

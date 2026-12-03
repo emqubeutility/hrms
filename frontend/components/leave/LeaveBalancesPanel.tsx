@@ -6,6 +6,7 @@ import { searchEmployeeOptions } from '../../lib/bulk-api';
 import { GroupTarget, LeaveBalance, LeaveType, LedgerRow, adjustBalance, adjustGroup, fmtDays, getBalancesOf, getGroupCount, getLeaveTypes, getLedger } from '../../lib/leave-api';
 import { fieldClass } from '../Drawer';
 import Select from '../Select';
+import DateInput from '../DateInput';
 
 const KIND: Record<string, string> = { CREDIT: 'Credit', DEBIT: 'Used', REVERSAL: 'Returned', EXPIRY: 'Expired', CARRY_FORWARD: 'Carried forward', ADJUSTMENT: 'Adjustment' };
 
@@ -165,7 +166,7 @@ export default function LeaveBalancesPanel() {
                   <Select value={adj.leaveTypeId} onChange={(e) => setAdj({ ...adj, leaveTypeId: e.target.value })} className="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"><option value="">Select…</option>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
                 </label>
                 <label className="text-xs font-medium text-gray-600">Days (use − to take away)<input type="number" step="0.5" value={adj.days} onChange={(e) => setAdj({ ...adj, days: e.target.value })} className="mt-1 block w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
-                <label className="text-xs font-medium text-gray-600">Expires (optional)<input type="date" value={adj.expiresOn} onChange={(e) => setAdj({ ...adj, expiresOn: e.target.value })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
+                <label className="text-xs font-medium text-gray-600">Expires (optional)<DateInput value={adj.expiresOn} onChange={(v) => setAdj({ ...adj, expiresOn: v })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
                 <label className="min-w-[14rem] flex-1 text-xs font-medium text-gray-600">Reason<input value={adj.note} maxLength={200} onChange={(e) => setAdj({ ...adj, note: e.target.value })} className={`${fieldClass} !mt-1`} /></label>
                 <button type="button" disabled={saving} onClick={saveGroup} className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
               </div>
@@ -216,7 +217,7 @@ export default function LeaveBalancesPanel() {
                 <Select value={adj.leaveTypeId} onChange={(e) => setAdj({ ...adj, leaveTypeId: e.target.value })} className="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm"><option value="">Select…</option>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select>
               </label>
               <label className="text-xs font-medium text-gray-600">Days (use − to take away)<input type="number" step="0.5" value={adj.days} onChange={(e) => setAdj({ ...adj, days: e.target.value })} className="mt-1 block w-32 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
-              <label className="text-xs font-medium text-gray-600">Expires (optional)<input type="date" value={adj.expiresOn} onChange={(e) => setAdj({ ...adj, expiresOn: e.target.value })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
+              <label className="text-xs font-medium text-gray-600">Expires (optional)<DateInput value={adj.expiresOn} onChange={(v) => setAdj({ ...adj, expiresOn: v })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
               <label className="min-w-[14rem] flex-1 text-xs font-medium text-gray-600">Reason<input value={adj.note} maxLength={200} onChange={(e) => setAdj({ ...adj, note: e.target.value })} className={`${fieldClass} !mt-1`} /></label>
               <button type="button" disabled={saving} onClick={save} className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
             </div>

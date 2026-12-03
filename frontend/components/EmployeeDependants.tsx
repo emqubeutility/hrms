@@ -8,6 +8,7 @@ import {
   updateEmployeeDependant,
 } from '../lib/api';
 import Select from './Select';
+import DateInput from './DateInput';
 
 type Opt = { id: number; text: string };
 
@@ -172,7 +173,7 @@ export default function EmployeeDependants({ employeeId, canEdit }: { employeeId
             </label>
             <label className="block text-sm font-medium text-gray-700">
               Date of birth
-              <input type="date" className={field} max={new Date().toISOString().slice(0, 10)} value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} />
+              <DateInput className={field} max={new Date().toISOString().slice(0, 10)} value={form.dateOfBirth} onChange={(v) => setForm({ ...form, dateOfBirth: v })} />
             </label>
             <label className="block text-sm font-medium text-gray-700">
               Contact number

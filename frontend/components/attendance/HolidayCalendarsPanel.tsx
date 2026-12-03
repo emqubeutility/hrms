@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { BranchOption, CountryItem, MasterItem, getBranches, getCountries, getSites } from '../../lib/api';
+import DateInput from '../DateInput';
 import {
   Holiday,
   HolidayCalendar,
@@ -239,8 +240,8 @@ export default function HolidayCalendarsPanel() {
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-[9rem_9rem_1fr_9rem_auto_auto]">
-                  <input type="date" aria-label="Date" className={`${fieldClass} !mt-0`} value={hol.date} onChange={(e) => setHol({ ...hol, date: e.target.value, endDate: hol.endDate && hol.endDate < e.target.value ? '' : hol.endDate })} />
-                  <input type="date" aria-label="End date (optional)" title="End date (optional): for a holiday that lasts several days" className={`${fieldClass} !mt-0`} min={hol.date || undefined} value={hol.endDate} onChange={(e) => setHol({ ...hol, endDate: e.target.value })} />
+                  <DateInput aria-label="Date" className={`${fieldClass} !mt-0`} value={hol.date} onChange={(v) => setHol({ ...hol, date: v, endDate: hol.endDate && hol.endDate < v ? '' : hol.endDate })} />
+                  <DateInput aria-label="End date (optional)" title="End date (optional): for a holiday that lasts several days" className={`${fieldClass} !mt-0`} min={hol.date || undefined} value={hol.endDate} onChange={(v) => setHol({ ...hol, endDate: v })} />
                   <input aria-label="Holiday name" placeholder="Holiday name" className={`${fieldClass} !mt-0`} maxLength={120} value={hol.name} onChange={(e) => setHol({ ...hol, name: e.target.value })} />
                   <Select aria-label="Type" className={`${fieldClass} !mt-0`} value={hol.holidayType} onChange={(e) => setHol({ ...hol, holidayType: e.target.value })}>
                     <option value="PUBLIC">Public</option><option value="COMPANY">Company</option><option value="OPTIONAL">Optional</option>

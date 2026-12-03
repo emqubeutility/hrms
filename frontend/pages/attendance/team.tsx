@@ -7,6 +7,7 @@ import { UserType } from '../../lib/user-types';
 import StatusBadge from '../../components/StatusBadge';
 import Drawer, { fieldClass } from '../../components/Drawer';
 import Select from '../../components/Select';
+import DateInput from '../../components/DateInput';
 
 const monthStart = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}-01`;
 const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
@@ -199,11 +200,11 @@ export default function TeamAttendancePage() {
           </div>
           <label className="block">
             <span className={filterLabelClass}>From day</span>
-            <input type="date" min={monthStart(month.y, month.m)} max={monthEnd(month.y, month.m)} value={dayFrom} onChange={(e) => setDayFrom(e.target.value)} className={filterFieldClass} />
+            <DateInput min={monthStart(month.y, month.m)} max={monthEnd(month.y, month.m)} value={dayFrom} onChange={setDayFrom} className={filterFieldClass} />
           </label>
           <label className="block">
             <span className={filterLabelClass}>To day</span>
-            <input type="date" min={dayFrom || monthStart(month.y, month.m)} max={monthEnd(month.y, month.m)} value={dayTo} onChange={(e) => setDayTo(e.target.value)} className={filterFieldClass} />
+            <DateInput min={dayFrom || monthStart(month.y, month.m)} max={monthEnd(month.y, month.m)} value={dayTo} onChange={setDayTo} className={filterFieldClass} />
           </label>
         </div>
 
@@ -279,7 +280,7 @@ export default function TeamAttendancePage() {
                 </Select>
               </label>
               <label className="block text-sm font-medium text-gray-700">Date
-                <input type="date" className={fieldClass} value={edit.date} onChange={(e) => setEdit({ ...edit, date: e.target.value })} />
+                <DateInput className={fieldClass} value={edit.date} onChange={(v) => setEdit({ ...edit, date: v })} />
               </label>
             </>
           ) : (

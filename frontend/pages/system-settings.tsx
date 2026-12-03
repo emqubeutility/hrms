@@ -6,6 +6,7 @@ import AttendanceConfigPanel from '../components/settings/AttendanceConfigPanel'
 import LeaveConfigPanel from '../components/settings/LeaveConfigPanel';
 import { CountryItem, EmailStatus, SystemConfigurationItem, createCountry, getEmailStatus, sendTestEmail, getCountries, getSystemConfigurations, updateCountry, updateSystemConfiguration } from '../lib/api';
 import Select from '../components/Select';
+import DateInput from '../components/DateInput';
 
 // Default Country now lives in the Countries tab; time and number format in the Branding tab.
 // Security Configuration (§I) as 33-35.
@@ -175,7 +176,11 @@ export default function SystemSettingsPage() {
                   ) : WIDE.has(item.name) ? (
                     <textarea className={inputClass} rows={3} maxLength={500} value={value} onChange={(e) => set(e.target.value)} />
                   ) : (
-                    <input className={inputClass} type={item.valueKind === 'date' ? 'date' : 'text'} inputMode={NUMERIC.has(item.name) ? 'numeric' : undefined} value={value} onChange={(e) => set(e.target.value)} />
+                    item.valueKind === 'date' ? (
+                      <DateInput className={inputClass} value={value} onChange={(v) => set(v)} />
+                    ) : (
+                      <input className={inputClass} type="text" inputMode={NUMERIC.has(item.name) ? 'numeric' : undefined} value={value} onChange={(e) => set(e.target.value)} />
+                    )
                   )}
                   {item.valueKind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value) && daysUntil(value) <= 60 && (
                     <span className={`mt-1 block text-xs font-semibold ${daysUntil(value) < 0 ? 'text-red-600' : 'text-amber-600'}`}>

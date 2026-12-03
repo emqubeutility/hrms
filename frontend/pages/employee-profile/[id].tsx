@@ -5,6 +5,7 @@ import { useToast } from '../../lib/toast';
 import EmployeePhoto from '../../components/EmployeePhoto';
 import EmployeeDocuments from '../../components/EmployeeDocuments';
 import EmployeeDependants from '../../components/EmployeeDependants';
+import DateInput from '../../components/DateInput';
 import {
   EmployeeProfileResponse,
   FieldErrorItem,
@@ -215,8 +216,11 @@ function Control({
       />
     );
   }
+  if (def.type === 'date') {
+    return <DateInput id={id} disabled={disabled} className={common.className} placeholder={def.placeholder} value={value ?? ''} onChange={(v) => onChange(v)} />;
+  }
   const isNumeric = def.type === 'number' || def.type === 'decimal';
-  const type = def.type === 'date' ? 'date' : isNumeric ? 'number' : def.type === 'email' ? 'email' : def.type === 'tel' ? 'tel' : def.type === 'url' ? 'url' : 'text';
+  const type = isNumeric ? 'number' : def.type === 'email' ? 'email' : def.type === 'tel' ? 'tel' : def.type === 'url' ? 'url' : 'text';
   return (
     <input
       {...common}

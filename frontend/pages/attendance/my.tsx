@@ -3,6 +3,7 @@ import { useAuth } from '../../lib/auth';
 import { AttendanceRow, Regularization, cancelCorrection, getMyAttendance, getMyCorrections, minutesText, requestCorrection } from '../../lib/attendance-marking-api';
 import StatusBadge from '../../components/StatusBadge';
 import Drawer, { fieldClass } from '../../components/Drawer';
+import DateInput from '../../components/DateInput';
 
 const monthStart = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}-01`;
 const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
@@ -157,7 +158,7 @@ export default function MyAttendancePage() {
           </>}
         >
           {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
-          <label className="block text-sm font-medium text-gray-700">Day<input type="date" max={new Date().toISOString().slice(0, 10)} className={fieldClass} value={req.date} onChange={(e) => setReq({ ...req, date: e.target.value })} /></label>
+          <label className="block text-sm font-medium text-gray-700">Day<DateInput max={new Date().toISOString().slice(0, 10)} className={fieldClass} value={req.date} onChange={(v) => setReq({ ...req, date: v })} /></label>
           <div className="grid grid-cols-2 gap-4">
             <label className="block text-sm font-medium text-gray-700">IN time<input type="time" className={fieldClass} value={req.inTime} onChange={(e) => setReq({ ...req, inTime: e.target.value })} /></label>
             <label className="block text-sm font-medium text-gray-700">OUT time<input type="time" className={fieldClass} value={req.outTime} onChange={(e) => setReq({ ...req, outTime: e.target.value })} /></label>

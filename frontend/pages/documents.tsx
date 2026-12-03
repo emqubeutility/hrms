@@ -4,6 +4,7 @@ import { getDocuments, createDocument, updateDocument, attachDocumentFile, getDo
 import Select from '../components/Select';
 import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
+import DateInput from '../components/DateInput';
 
 export default function DocumentsPage() {
   const { isAuthenticated, user } = useAuth();
@@ -276,11 +277,11 @@ export default function DocumentsPage() {
                 <div className="grid grid-cols-2 gap-4">
                   <label className="block text-sm font-medium text-gray-700">
                     Issue date <span className="text-red-500">*</span>
-                    <input required type="date" value={form.issueDate} max={form.expiryDate || undefined} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+                    <DateInput required value={form.issueDate} max={form.expiryDate || undefined} onChange={(v) => setForm({ ...form, issueDate: v })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
                   </label>
                   <label className="block text-sm font-medium text-gray-700">
                     Expiry date <span className="text-red-500">*</span>
-                    <input required type="date" value={form.expiryDate} min={form.issueDate || undefined} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+                    <DateInput required value={form.expiryDate} min={form.issueDate || undefined} onChange={(v) => setForm({ ...form, expiryDate: v })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
                   </label>
                 </div>
               )}
@@ -325,11 +326,11 @@ export default function DocumentsPage() {
               <div className="grid grid-cols-2 gap-4">
                 <label className="block text-sm font-medium text-gray-700">
                   Issue date <span className="text-red-500">*</span>
-                  <input required type="date" value={editForm.issueDate} max={editForm.expiryDate || undefined} onChange={(e) => setEditForm({ ...editForm, issueDate: e.target.value })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+                  <DateInput required value={editForm.issueDate} max={editForm.expiryDate || undefined} onChange={(v) => setEditForm({ ...editForm, issueDate: v })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
                 </label>
                 <label className="block text-sm font-medium text-gray-700">
                   Expiry date <span className="text-red-500">*</span>
-                  <input required type="date" value={editForm.expiryDate} min={editForm.issueDate || undefined} onChange={(e) => setEditForm({ ...editForm, expiryDate: e.target.value })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
+                  <DateInput required value={editForm.expiryDate} min={editForm.issueDate || undefined} onChange={(v) => setEditForm({ ...editForm, expiryDate: v })} className="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
                 </label>
               </div>
             )}

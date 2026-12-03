@@ -10,6 +10,7 @@ import {
   getDocuments,
   getEmployee,
 } from '../lib/api';
+import DateInput from './DateInput';
 import Select from './Select';
 import DocumentViewer from './DocumentViewer';
 
@@ -208,11 +209,11 @@ export default function EmployeeDocuments({ employeeId, canEdit }: { employeeId:
               <>
                 <label className="block text-sm font-medium text-gray-700">
                   Issue date <span className="text-red-500">*</span>
-                  <input type="date" className={field} value={form.issueDate} max={form.expiryDate || undefined} onChange={(e) => setForm({ ...form, issueDate: e.target.value })} />
+                  <DateInput className={field} value={form.issueDate} max={form.expiryDate || undefined} onChange={(v) => setForm({ ...form, issueDate: v })} />
                 </label>
                 <label className="block text-sm font-medium text-gray-700">
                   Expiry date <span className="text-red-500">*</span>
-                  <input type="date" className={field} value={form.expiryDate} min={form.issueDate || undefined} onChange={(e) => setForm({ ...form, expiryDate: e.target.value })} />
+                  <DateInput className={field} value={form.expiryDate} min={form.issueDate || undefined} onChange={(v) => setForm({ ...form, expiryDate: v })} />
                 </label>
               </>
             )}

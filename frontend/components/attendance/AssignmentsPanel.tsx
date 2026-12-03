@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { BranchOption, CountryItem, MasterItem, ShiftItem, getBranches, getCountries, getShifts, getSites } from '../../lib/api';
 import { searchEmployeeOptions } from '../../lib/bulk-api';
+import DateInput from '../DateInput';
 import {
   AssignmentRow,
   Assignments,
@@ -92,11 +93,11 @@ function AssignmentCard({
           </Select>
         </label>
         <label className="text-xs font-medium text-gray-600">From
-          <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
+          <DateInput value={from} onChange={setFrom} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
         </label>
         {withAnchor && (
           <label className="text-xs font-medium text-gray-600" title="The date where day 1 of the pattern falls">Day 1 falls on
-            <input type="date" value={anchor} onChange={(e) => setAnchor(e.target.value)} placeholder={from} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
+            <DateInput value={anchor} onChange={setAnchor} placeholder={from} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" />
           </label>
         )}
         <button type="button" onClick={assign} disabled={!pick || busy} className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">Assign</button>

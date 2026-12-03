@@ -8,6 +8,7 @@ import {
 } from '../../lib/leave-policy-api';
 import Drawer, { fieldClass } from '../Drawer';
 import Select from '../Select';
+import DateInput from '../DateInput';
 
 const blankRule = (leaveTypeId: number): PolicyRule => ({ leaveTypeId, annualDays: 0, creditMethod: 'MONTHLY', slabs: [], slabTiming: 'IMMEDIATE', proration: 'COMPLETED_MONTHS', cutoffDay: null, rounding: 'NONE', tieRule: 'UP', minDays: null, maxDays: null, formula: null, serviceBasis: 'JOINING_DATE' });
 const blankPolicy = (): LeavePolicyPayload => ({ name: '', layer: 'COMPANY', countryCode: null, branchId: null, employeeTypeId: null, employeeId: null, effectiveFrom: `${new Date().getFullYear()}-01-01`, effectiveTo: null, priority: 0, isActive: true, note: null, rules: [] });
@@ -137,8 +138,8 @@ export default function LeavePoliciesPanel() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Label text="Name"><input className={fieldClass} value={editing.form.name} onChange={(e) => setForm({ name: e.target.value })} maxLength={100} /></Label>
               <Label text="Kind"><Select className={fieldClass} disabled={editing.used} value={editing.form.layer} onChange={(e) => setForm({ layer: e.target.value as 'STATUTORY' | 'COMPANY' })}><option value="COMPANY">Company benefit</option><option value="STATUTORY">Statutory (required by law)</option></Select></Label>
-              <Label text="From"><input type="date" className={fieldClass} disabled={editing.used} value={editing.form.effectiveFrom} onChange={(e) => setForm({ effectiveFrom: e.target.value })} /></Label>
-              <Label text="Until (leave empty if open)"><input type="date" className={fieldClass} value={editing.form.effectiveTo ?? ''} onChange={(e) => setForm({ effectiveTo: e.target.value || null })} /></Label>
+              <Label text="From"><DateInput className={fieldClass} disabled={editing.used} value={editing.form.effectiveFrom} onChange={(v) => setForm({ effectiveFrom: v })} /></Label>
+              <Label text="Until (leave empty if open)"><DateInput className={fieldClass} value={editing.form.effectiveTo ?? ''} onChange={(v) => setForm({ effectiveTo: v || null })} /></Label>
             </div>
             <div className="rounded-lg border border-gray-200 p-3">
               <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Applies to (leave empty for everyone)</p>
@@ -245,7 +246,7 @@ function Tester({ types }: { types: LeaveType[] }) {
         <Label text="Find employee"><input type="search" className="mt-1 block w-48 rounded-lg border border-gray-300 px-3 py-1.5 text-sm" placeholder="Name or code…" value={search} onChange={(e) => setSearch(e.target.value)} /></Label>
         <Label text="Employee"><Select className="mt-1 block w-60 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}><option value="">Select…</option>{emps.map((e) => <option key={e.id} value={e.id}>{[e.profile?.name, e.profile?.lastName].filter(Boolean).join(' ')} ({e.employeeCode})</option>)}</Select></Label>
         <Label text="Leave type"><Select className="mt-1 block rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm" value={typeId} onChange={(e) => setTypeId(e.target.value)}><option value="">Select…</option>{types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</Select></Label>
-        <Label text="Leave year starting"><input type="date" className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" value={yearStart} onChange={(e) => setYearStart(e.target.value)} /></Label>
+        <Label text="Leave year starting"><DateInput className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" value={yearStart} onChange={setYearStart} /></Label>
         <button type="button" disabled={!employeeId || !typeId} onClick={run} className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">Work it out</button>
       </div>
       {error && <p className="mt-3 text-sm text-red-700">{error}</p>}

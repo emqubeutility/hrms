@@ -3,6 +3,7 @@ import { useAuth } from '../../lib/auth';
 import { ExceptionKind, ExceptionRow, SummaryRow, downloadCsv, getAttendanceExceptions, getAttendanceSummary, minutesText } from '../../lib/attendance-marking-api';
 import StatusBadge from '../../components/StatusBadge';
 import Pagination from '../../components/Pagination';
+import DateInput from '../../components/DateInput';
 import { usePagedRows } from '../../lib/usePagedRows';
 
 type Kind = 'summary' | ExceptionKind;
@@ -76,8 +77,8 @@ export default function AttendanceReportsPage() {
       </div>
 
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-xs font-medium text-gray-600">From<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
-        <label className="text-xs font-medium text-gray-600">To<input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
+        <label className="text-xs font-medium text-gray-600">From<DateInput value={from} onChange={setFrom} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
+        <label className="text-xs font-medium text-gray-600">To<DateInput value={to} onChange={setTo} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
         <button type="button" onClick={csv} disabled={!count} className="ml-auto rounded-lg border border-gray-300 bg-white px-4 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">Download CSV ({count})</button>
       </div>
       {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}

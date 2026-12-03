@@ -3,6 +3,7 @@ import { useAuth } from '../../lib/auth';
 import { WeeklyOffRule, WeeklyOffTemplate, createWeeklyOffTemplate, deleteWeeklyOffTemplate, getWeeklyOffTemplates, updateWeeklyOffTemplate } from '../../lib/attendance-api';
 import Drawer, { fieldClass } from '../Drawer';
 import Select from '../Select';
+import DateInput from '../DateInput';
 
 /** Days shown Monday first; the number is the weekday used by the server (0 = Sunday ... 6 = Saturday). */
 const WEEK: { day: number; short: string; long: string }[] = [
@@ -238,7 +239,7 @@ export default function WeeklyOffPanel() {
                     )}
                     {r.mode === 'ALTERNATE' && (
                       <label className="flex items-center gap-2 text-xs text-gray-600">First day off
-                        <input type="date" className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm" value={r.anchor} onChange={(e) => setRow(w.day, { anchor: e.target.value })} />
+                        <DateInput className="rounded-lg border border-gray-300 px-2.5 py-1.5 text-sm" value={r.anchor} onChange={(v) => setRow(w.day, { anchor: v })} />
                         <span className="text-gray-400">then every 2 weeks</span>
                       </label>
                     )}

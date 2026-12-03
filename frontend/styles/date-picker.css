@@ -1,0 +1,22 @@
+/* Compact date picker: smaller day cells, header, fields and text. Loaded after @pglejzer/datepicker-ui/index.css. */
+.dp-ui,
+.dp-ui__dialog,
+.dp-ui__container {
+  --dp-ui-container-width: 280px;
+  --dp-ui-input-container-width: 260px;
+  --dp-ui-date-container-max-size: 34px;
+  --dp-ui-date-container-min-size: 28px;
+  --dp-ui-date-state-layer-size: min(32px, var(--dp-ui-date-container-size) - 4px);
+  --dp-ui-date-content-row-height: 46px;
+  --dp-ui-header-height-docked: 52px;
+  --dp-ui-icon-button-size: 32px;
+  --dp-ui-icon-button-icon-size: 20px;
+  --dp-ui-text-button-height: 32px;
+  --dp-ui-text-field-height: 44px;
+  --dp-ui-sys-typescale-body-large-size: 14px;
+  --dp-ui-sys-typescale-body-large-line-height: 20px;
+  --dp-ui-sys-typescale-label-large-size: 13px;
+  --dp-ui-sys-typescale-label-large-line-height: 18px;
+  --dp-ui-sys-typescale-title-large-size: 18px;
+  --dp-ui-sys-typescale-title-large-line-height: 24px;
+}

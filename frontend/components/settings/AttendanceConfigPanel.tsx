@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { Employee, getEmployees } from '../../lib/api';
 import { UserType } from '../../lib/user-types';
+import DateInput from '../DateInput';
 import {
   AttendanceConfig,
   Policy,
@@ -251,8 +252,8 @@ export default function AttendanceConfigPanel() {
                 <option value="">Select…</option>{cfg.countries.map((c) => <option key={c.isoCode} value={c.isoCode}>{c.name}</option>)}
               </Select>
             </label>
-            <label className="text-xs font-medium text-gray-600">From<input type="date" value={period.startDate} onChange={(e) => setPeriod({ ...period, startDate: e.target.value })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
-            <label className="text-xs font-medium text-gray-600">To<input type="date" value={period.endDate} onChange={(e) => setPeriod({ ...period, endDate: e.target.value })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
+            <label className="text-xs font-medium text-gray-600">From<DateInput value={period.startDate} onChange={(v) => setPeriod({ ...period, startDate: v })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
+            <label className="text-xs font-medium text-gray-600">To<DateInput value={period.endDate} onChange={(v) => setPeriod({ ...period, endDate: v })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
             <button type="button" disabled={!period.countryCode || !period.startDate || !period.endDate} onClick={() => run(async () => { await addRamadan(period); setPeriod({ countryCode: '', startDate: '', endDate: '' }); }, 'Period added')} className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">Add period</button>
           </div>
           <table className="mt-4 min-w-full text-sm">
@@ -315,8 +316,8 @@ export default function AttendanceConfigPanel() {
             Every night the system builds the last finished days: holidays, weekly offs, approved leave and absences for days nobody marked, and the worked time, short hours and overtime for days with punches. Days someone has approved are never overwritten. Run it by hand to catch up or after changing a roster.
           </p>
           <div className="flex flex-wrap items-end gap-3">
-            <label className="text-xs font-medium text-gray-600">From<input type="date" value={proc.from} onChange={(e) => setProc({ ...proc, from: e.target.value })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
-            <label className="text-xs font-medium text-gray-600">To (up to yesterday)<input type="date" max={yesterday()} value={proc.to} onChange={(e) => setProc({ ...proc, to: e.target.value })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
+            <label className="text-xs font-medium text-gray-600">From<DateInput value={proc.from} onChange={(v) => setProc({ ...proc, from: v })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
+            <label className="text-xs font-medium text-gray-600">To (up to yesterday)<DateInput max={yesterday()} value={proc.to} onChange={(v) => setProc({ ...proc, to: v })} className="mt-1 block rounded-lg border border-gray-300 px-3 py-1.5 text-sm" /></label>
             <button type="button" disabled={procBusy} onClick={async () => { setProcBusy(true); setError(''); setNotice(''); try { const r = (await runProcessing(proc.from, proc.to)).data; setNotice(`Processed: ${r.createdDays} days created, ${r.updatedDays} updated, ${r.skippedDays} unchanged${r.errors?.length ? `, ${r.errors.length} could not be processed` : ''}.`); } catch (e: any) { setError(e.message || 'Processing failed'); } finally { setProcBusy(false); } }} className="rounded-lg bg-blue-600 px-4 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">{procBusy ? 'Running…' : 'Run now'}</button>
           </div>
           <p className="text-xs text-gray-500">At most 31 days at a time.</p>
@@ -412,8 +413,8 @@ export default function AttendanceConfigPanel() {
             </>
           )}
           <div className="grid grid-cols-2 gap-4">
-            <label className="block text-sm font-medium text-gray-700">From<input type="date" className={fieldClass} value={asg.effectiveFrom} onChange={(e) => setAsg({ ...asg, effectiveFrom: e.target.value })} /></label>
-            <label className="block text-sm font-medium text-gray-700">To (optional)<input type="date" className={fieldClass} value={asg.effectiveTo} onChange={(e) => setAsg({ ...asg, effectiveTo: e.target.value })} /></label>
+            <label className="block text-sm font-medium text-gray-700">From<DateInput className={fieldClass} value={asg.effectiveFrom} onChange={(v) => setAsg({ ...asg, effectiveFrom: v })} /></label>
+            <label className="block text-sm font-medium text-gray-700">To (optional)<DateInput className={fieldClass} value={asg.effectiveTo} onChange={(v) => setAsg({ ...asg, effectiveTo: v })} /></label>
           </div>
           <p className="text-xs text-gray-500">Two assignments at the same level cannot cover the same dates. End the old one first.</p>
         </Drawer>
