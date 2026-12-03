@@ -634,6 +634,23 @@ export async function getDocuments(params?: Record<string, string | number | boo
   return request<Document[]>(`/documents${query}`);
 }
 
+/** A document that is expiring or has expired, with its employee and document type. */
+export interface ExpiryDocument {
+  id: string | number;
+  documentTitle: string;
+  expiryDate: string;
+  documentType: { id: number; name: string };
+  profile: { id: number; name: string; lastName: string | null; email: string | null };
+}
+
+export async function getExpiringDocuments(days: number) {
+  return request<ExpiryDocument[]>(`/documents/expiring?days=${days}`);
+}
+
+export async function getExpiredDocuments() {
+  return request<ExpiryDocument[]>('/documents/expired');
+}
+
 export async function createDocument(payload: CreateDocumentPayload) {
   return request<Document>('/documents', {
     method: 'POST',

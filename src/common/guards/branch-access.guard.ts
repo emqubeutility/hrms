@@ -114,6 +114,8 @@ export class DocumentAccessGuard implements CanActivate {
     if (user.userTypeId === UserType.PRO) {
       if (idRaw === undefined) {
         if ((tail === '' || tail === '/') && (method === 'GET' || method === 'POST')) return true;
+        // Document expiry lists (read only), limited to the account's branches by the service.
+        if ((tail === '/expiring' || tail === '/expired') && method === 'GET') return true;
         throw new ForbiddenException('PRO cannot use this');
       }
       if (method === 'DELETE') throw new ForbiddenException('Only HR can remove a document or its file');

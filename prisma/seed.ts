@@ -439,6 +439,7 @@ const MENU_ITEMS: MenuItemSeed[] = [
   { id: 501, name: 'Employees', iconClass: 'fa fa-users', displayOrder: 3, isMainMenu: true, isActive: true },
   { id: 510, name: 'Employee list', parentId: 501, pageUrl: '/employees', displayOrder: 1, isMainMenu: true, isActive: true, roles: [2, 3, 4, 5] },
   { id: 511, name: 'Documents', parentId: 501, pageUrl: '/documents', displayOrder: 2, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4, 5] },
+  { id: 512, name: 'Document expiry', parentId: 501, pageUrl: '/document-expiry', displayOrder: 3, isMainMenu: true, isActive: true, roles: [3, 4, 5] },
   { id: 502, name: 'Time & Attendance', iconClass: 'fa fa-clock-o', displayOrder: 4, isMainMenu: true, isActive: true },
   { id: 520, name: 'Mark attendance', parentId: 502, pageUrl: '/attendance/mark', displayOrder: 1, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4] },
   { id: 521, name: 'My attendance', parentId: 502, pageUrl: '/attendance/my', displayOrder: 2, isMainMenu: true, isActive: true, roles: [1, 2, 3, 4] },
