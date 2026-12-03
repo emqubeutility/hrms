@@ -89,6 +89,7 @@ const ICON_BY_CLASS: Record<string, (p: IconProps) => React.JSX.Element> = {
   'fa fa-calendar': CalendarIcon,
   'fa fa-cogs': GearIcon,
   'fa fa-sliders': SlidersIcon,
+  'fa fa-id-card': IdIcon,
 };
 
 /**
@@ -208,21 +209,21 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const roleLabel = (userType && ROLE_LABEL[userType]) || 'User';
   const displayName = user?.fullName || user?.username || 'User';
 
-  // Everything below "My Profile" is exactly what Menus & Rights grants this user; no role is hardcoded here.
+  // Everything here is exactly what Menus & Rights grants this user; no role is hardcoded here.
   const rbacEntries = buildEntries(menu);
-  const dashboardIdx = rbacEntries.findIndex((e) => e.href === '/');
-  const myProfileAt = dashboardIdx === -1 ? 0 : dashboardIdx + 1;
   const entries: NavEntry[] = [
-    ...rbacEntries.slice(0, myProfileAt),
-    // Not a menu item: it needs the viewer's own employee id, which a static pageUrl can't carry.
-    ...(user?.employeeId ? [{ key: 'my-profile', label: 'My Profile', icon: IdIcon, href: `/employee-profile/${user.employeeId}` } as NavEntry] : []),
-    ...rbacEntries.slice(myProfileAt),
+    ...rbacEntries,
     { key: 'payroll', label: 'Payroll', icon: WalletIcon, soon: true },
     { key: 'reports-soon', label: 'Reports', icon: BarsIcon, soon: true, chevron: true },
   ];
 
+  // "My profile" is /my-profile, which redirects to the viewer's own employee page; highlight it there too.
   const pathMatches = (href: string) =>
-    href === '/' ? router.pathname === '/' : router.pathname === href || router.pathname.startsWith(`${href}/`) || router.asPath.startsWith(`${href}/`);
+    href === '/'
+      ? router.pathname === '/'
+      : href === '/my-profile'
+        ? router.pathname === href || (user?.employeeId != null && router.asPath.startsWith(`/employee-profile/${user.employeeId}`))
+        : router.pathname === href || router.pathname.startsWith(`${href}/`) || router.asPath.startsWith(`${href}/`);
   const isEmployeeProfile = router.pathname.startsWith('/employee-profile');
   const entryActive = (e: NavEntry) =>
     (e.href && pathMatches(e.href)) || (e.children ?? []).some((c) => pathMatches(c.href)) || (isEmployeeProfile && (e.children ?? []).some((c) => c.href === '/employees'));

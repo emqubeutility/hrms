@@ -22,6 +22,8 @@ import Modal from '../components/Modal';
 export default function UsersPage() {
   const { isAuthenticated, user: me } = useAuth();
   const isSystemAdmin = me?.userTypeId === UserType.SystemAdmin;
+  // System Admins and HR Admins can grant branch access to other accounts (not their own).
+  const canManageBranches = isSystemAdmin || me?.userTypeId === UserType.HRAdmin;
   const [branchOptions, setBranchOptions] = useState<BranchOption[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [pagination, setPagination] = useState<any>(null);
@@ -75,8 +77,8 @@ export default function UsersPage() {
     loadUsers();
     getUserTypes().then((res) => setUserTypes(res.data));
     getLoginCandidates().then((res) => setCandidates(res.data)).catch(() => {});
-    if (isSystemAdmin) getBranches().then((res) => setBranchOptions(res.data)).catch(() => {});
-  }, [isAuthenticated, isSystemAdmin, page, pageSize, query, userTypeFilter, statusFilter]);
+    if (canManageBranches) getBranches().then((res) => setBranchOptions(res.data)).catch(() => {});
+  }, [isAuthenticated, canManageBranches, page, pageSize, query, userTypeFilter, statusFilter]);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -119,7 +121,7 @@ export default function UsersPage() {
         ...(form.email.trim() ? { email: form.email.trim() } : {}),
         ...(form.password ? { password: form.password } : {}),
         userTypeId: parseInt(form.userTypeId, 10),
-        ...(isSystemAdmin && hasBranchChoice(form.userTypeId) ? { allBranches: form.allBranches, branchIds: form.branchIds } : {}),
+        ...(canManageBranches && hasBranchChoice(form.userTypeId) ? { allBranches: form.allBranches, branchIds: form.branchIds } : {}),
       });
       setShowCreate(false);
       setForm({ profileId: '', email: '', username: '', password: '', userTypeId: '', allBranches: true, branchIds: [] });
@@ -150,7 +152,10 @@ export default function UsersPage() {
         email: editForm.email.trim(),
         userTypeId: editForm.userTypeId ? parseInt(editForm.userTypeId, 10) : undefined,
         isActive: editForm.isActive,
-        ...(isSystemAdmin ? (hasBranchChoice(editForm.userTypeId) ? { allBranches: editForm.allBranches, branchIds: editForm.branchIds } : { allBranches: true, branchIds: [] }) : {}),
+        // Nobody changes their own branch access (the server rejects it), so it is only sent for other accounts.
+        ...(canManageBranches && editingUser.id !== me?.id
+          ? (hasBranchChoice(editForm.userTypeId) ? { allBranches: editForm.allBranches, branchIds: editForm.branchIds } : { allBranches: true, branchIds: [] })
+          : {}),
       });
       setEditingUser(null);
       loadUsers();
@@ -426,7 +431,7 @@ export default function UsersPage() {
                 </Select>
               </div>
 
-              {isSystemAdmin && hasBranchChoice(form.userTypeId) && (
+              {canManageBranches && hasBranchChoice(form.userTypeId) && (
                 <BranchAccessPicker branches={branchOptions} allBranches={form.allBranches} branchIds={form.branchIds} onChange={(v) => setForm({ ...form, ...v })} />
               )}
 
@@ -495,7 +500,7 @@ export default function UsersPage() {
                 Active
               </label>
 
-              {isSystemAdmin && hasBranchChoice(editForm.userTypeId) && (
+              {canManageBranches && editingUser?.id !== me?.id && hasBranchChoice(editForm.userTypeId) && (
                 <BranchAccessPicker branches={branchOptions} allBranches={editForm.allBranches} branchIds={editForm.branchIds} onChange={(v) => setEditForm({ ...editForm, ...v })} />
               )}
 

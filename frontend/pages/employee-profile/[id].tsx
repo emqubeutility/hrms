@@ -334,15 +334,7 @@ export default function EmployeeProfilePage() {
   const headerCountryOptions = (sections
     .find((s) => s.key === 'organization')?.groups.flatMap((g) => g.fields ?? [])
     .find((f) => f.key === 'legalEntityCountry')?.options ?? []) as string[];
-  const CURRENCY_BY_COUNTRY: Record<string, string> = { IN: 'INR', AE: 'AED', GB: 'GBP', US: 'USD' };
 
-  // Reporting managers are limited to the chosen branch. Executives are never offered (the server excludes them too).
-  const limitManagers = (f: any) => {
-    const b = String(values.organization?.branch ?? '');
-    if (!b || !f.optionItems) return f;
-    const items = f.optionItems.filter((o: any) => o.branchId === b);
-    return { ...f, optionItems: items, options: items.map((o: any) => o.value) };
-  };
 
   // New employee: the chosen branch sets the country (so the layout and currency follow it).
   // When only one branch is available to this user, it is selected automatically.
@@ -675,7 +667,7 @@ export default function EmployeeProfilePage() {
           // Country of employment is shown and changed in the header, not on the Organization tab.
           .filter((f) => !(sec === 'organization' && f.key === 'legalEntityCountry'))
           .filter((f) => !f.showWhen || String(v[f.showWhen.key] ?? '') === f.showWhen.equals)
-          .map((f) => renderField(sec, f.key === 'reportingManager' ? limitManagers(f) : f, v[f.key], (val) => setField(sec, f.key, val), f.key))}
+          .map((f) => renderField(sec, f, v[f.key], (val) => setField(sec, f.key, val), f.key))}
       </div>
     );
   };
@@ -750,28 +742,6 @@ export default function EmployeeProfilePage() {
           <div><p className="text-xs text-gray-500">Employment type</p><p className="text-sm font-medium text-gray-900">{values.employment?.employmentType || '—'}</p></div>
           <div><p className="text-xs text-gray-500">Joining date</p><p className="text-sm font-medium text-gray-900">{values.employment?.dateOfJoining || '—'}</p></div>
           <div><p className="text-xs text-gray-500">Reporting manager</p><p className="text-sm font-medium text-gray-900">{managerLabel || '—'}</p></div>
-          {!isNew && (
-          <div>
-            <p className="text-xs text-gray-500">Country · currency</p>
-            {canEdit ? (
-              <div className="mt-0.5 flex items-center gap-2">
-                <select
-                  aria-label="Country of employment"
-                  className="rounded-md border border-gray-300 px-2 py-1 text-sm font-medium text-gray-900 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  value={chosenCountry || emp.country}
-                  onChange={(e) => setField('organization', 'legalEntityCountry', e.target.value)}
-                >
-                  {headerCountryOptions.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-                <span className="text-sm font-medium text-gray-900">· {CURRENCY_BY_COUNTRY[chosenCountry || emp.country] ?? emp.currency}</span>
-              </div>
-            ) : (
-              <p className="text-sm font-medium text-gray-900">{emp.country} · {emp.currency}</p>
-            )}
-          </div>
-          )}
         </div>
       </section>
 

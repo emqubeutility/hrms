@@ -131,11 +131,14 @@ export class EmployeeProfileService {
         where: {
           isActive: true,
           ...(excludeEmployeeId ? { id: { not: excludeEmployeeId } } : {}),
-          // Executives cannot be a reporting manager: excluded by login role and by System Access role.
+          // A manager must have a login with a role. Executives cannot be a reporting manager:
+          // excluded by login role and by System Access role.
+          profile: { user: { userTypeId: { not: UserType.Executive } } },
           NOT: [
-            { profile: { user: { userTypeId: UserType.Executive } } },
             { profileSections: { some: { sectionKey: 'access', data: { path: ['accessRole'], equals: 'Executive' } } } },
           ],
+          // Limited to the branches the logged-in user can see (the header's chosen branch, when set).
+          ...(branchAccess ? { branchId: { in: branchAccess } } : {}),
         },
         select: { id: true, employeeCode: true, branchId: true, profile: { select: { name: true, lastName: true } } },
         orderBy: { profile: { name: 'asc' } },
