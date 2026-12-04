@@ -13,6 +13,7 @@ const ACCESS_ROLE_TYPE: Record<string, number> = {
   Manager: UserType.Manager,
   SystemAdmin: UserType.SystemAdmin,
   HRAdmin: UserType.HRAdmin,
+  PRO: UserType.PRO,
 };
 
 /** "a***@example.com" — enough to recognise the address, not to copy it. */

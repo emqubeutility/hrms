@@ -38,6 +38,8 @@ import { ProfileRulesService } from './profile-rules.service';
 import { isFixedOvertime } from '../overtime/overtime-rules';
 
 const HR_ROLES = [UserType.SystemAdmin, UserType.HRAdmin];
+/** Profile sections a PRO may view: Personal, Employment, Organization, Statutory (bank) and Documents. */
+const PRO_PROFILE_SECTIONS = ['personal', 'employment', 'organization', 'bank', 'documents'];
 
 type SectionData = Record<string, unknown>;
 
@@ -52,6 +54,10 @@ export class EmployeeProfileService {
 
   private isHr(user: CurrentUserPayload): boolean {
     return HR_ROLES.includes(user.userTypeId);
+  }
+
+  private isPro(user: CurrentUserPayload): boolean {
+    return user.userTypeId === UserType.PRO;
   }
 
   /** Employee country drives address, bank, statutory, documents and currency (D-023). */
@@ -131,11 +137,14 @@ export class EmployeeProfileService {
         where: {
           isActive: true,
           ...(excludeEmployeeId ? { id: { not: excludeEmployeeId } } : {}),
-          // Executives cannot be a reporting manager: excluded by login role and by System Access role.
+          // A manager must have a login with a role. Executives cannot be a reporting manager:
+          // excluded by login role and by System Access role.
+          profile: { user: { userTypeId: { not: UserType.Executive } } },
           NOT: [
-            { profile: { user: { userTypeId: UserType.Executive } } },
             { profileSections: { some: { sectionKey: 'access', data: { path: ['accessRole'], equals: 'Executive' } } } },
           ],
+          // Limited to the branches the logged-in user can see (the header's chosen branch, when set).
+          ...(branchAccess ? { branchId: { in: branchAccess } } : {}),
         },
         select: { id: true, employeeCode: true, branchId: true, profile: { select: { name: true, lastName: true } } },
         orderBy: { profile: { name: 'asc' } },
@@ -188,7 +197,13 @@ export class EmployeeProfileService {
 
   private async visibleSections(user: CurrentUserPayload, country: CountryCode, lookups: Lookups): Promise<SectionDef[]> {
     const rules = await this.rules.rulesFor(country);
-    return buildSections(country, lookups, rules).filter((s) => !s.hrOnly || this.isHr(user));
+    // PRO sees only the sections it needs for visas and paperwork: Personal, Employment, Organization,
+    // Statutory (Bank & Statutory) and Documents.
+    return buildSections(country, lookups, rules).filter((s) => {
+      if (s.hrOnly && !this.isHr(user)) return false;
+      if (this.isPro(user)) return PRO_PROFILE_SECTIONS.includes(s.key);
+      return true;
+    });
   }
 
   /* -------------------------------------------------------------- read */
@@ -200,7 +215,8 @@ export class EmployeeProfileService {
     const isManagerOfEmployee = !isSelf && !this.isHr(user) && employee.reportingToId !== null
       ? (await this.prisma.employee.findUnique({ where: { profileId: user.profileId }, select: { id: true } }))?.id === employee.reportingToId
       : false;
-    if (!this.isHr(user) && !isSelf && !isManagerOfEmployee) throw new ForbiddenException('You can only view your own profile or your team\'s');
+    // PRO may view any employee in their branches (read only; saving stays HR).
+    if (!this.isHr(user) && !this.isPro(user) && !isSelf && !isManagerOfEmployee) throw new ForbiddenException('You can only view your own profile or your team\'s');
 
     const country = await this.countryOf(employeeId);
     const sections = await this.visibleSections(user, country, await this.lookups(employeeId, user.branchAccess, country));

@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { PrismaService } from '../../prisma/prisma.service';
 import { CurrentUserPayload } from '../decorators/current-user.decorator';
 import { HR_USER_TYPES } from './hr-write.guard';
+import { UserType } from '../constants/user-types';
 
 const DENIED = 'You do not have access to this branch';
 
@@ -28,11 +29,13 @@ export class EmployeeBranchGuard implements CanActivate {
     const id = Number(req.params?.id);
     if (!Number.isInteger(id)) return true;
     const isHr = HR_USER_TYPES.includes(user.userTypeId);
-    if (isHr && user.branchAccess === null) return true;
+    // HR, System Admin and PRO may read any employee in their branches (PRO cannot edit; the controller enforces that).
+    const seesAll = isHr || user.userTypeId === UserType.PRO;
+    if (seesAll && user.branchAccess === null) return true;
     const employee = await this.prisma.employee.findUnique({ where: { id }, select: { branchId: true, profileId: true, reportingToId: true } });
     if (!employee) return true; // the handler reports "not found"
     if (employee.profileId === user.profileId) return true; // always your own record
-    if (!isHr) {
+    if (!seesAll) {
       const me = await this.prisma.employee.findUnique({ where: { profileId: user.profileId }, select: { id: true } });
       if (!me || employee.reportingToId !== me.id) throw new ForbiddenException('You can only open your own record or your team\'s');
     }
@@ -105,6 +108,19 @@ export class DocumentAccessGuard implements CanActivate {
     const path = String(req.route?.path ?? req.path ?? '');
     const tail = path.replace(/^.*\/documents/, '');
     const idRaw = req.params?.id;
+
+    // PRO: reads and adds documents in their branches and can edit them (the branch guard limits which).
+    // Cannot remove a document or a file, and has no access to the expiry reports or the scheduler.
+    if (user.userTypeId === UserType.PRO) {
+      if (idRaw === undefined) {
+        if ((tail === '' || tail === '/') && (method === 'GET' || method === 'POST')) return true;
+        // Document expiry lists (read only), limited to the account's branches by the service.
+        if ((tail === '/expiring' || tail === '/expired') && method === 'GET') return true;
+        throw new ForbiddenException('PRO cannot use this');
+      }
+      if (method === 'DELETE') throw new ForbiddenException('Only HR can remove a document or its file');
+      return true;
+    }
 
     // Collection routes
     if (idRaw === undefined) {

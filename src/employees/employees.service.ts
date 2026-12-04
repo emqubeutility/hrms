@@ -57,8 +57,8 @@ export class EmployeesService {
     const sortOrder = query.sortOrder === 'desc' ? 'desc' : 'asc';
 
     const where: any = {};
-    // Not HR: yourself and the people who report to you.
-    if (user && ![UserType.SystemAdmin, UserType.HRAdmin].includes(user.userTypeId)) {
+    // Not HR or PRO: yourself and the people who report to you.
+    if (user && ![UserType.SystemAdmin, UserType.HRAdmin, UserType.PRO].includes(user.userTypeId)) {
       const me = await this.prisma.employee.findUnique({ where: { profileId: user.profileId }, select: { id: true } });
       where.AND = [{ OR: [{ profileId: user.profileId }, ...(me ? [{ reportingToId: me.id }] : [])] }];
     }

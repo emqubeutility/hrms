@@ -9,7 +9,8 @@ import DateInput from '../components/DateInput';
 export default function DocumentsPage() {
   const { isAuthenticated, user } = useAuth();
   // System Admin (3) and HR Admin (4) can edit documents; the API enforces the same.
-  const canEdit = user?.userTypeId === 3 || user?.userTypeId === 4;
+  // HR and System Admin edit documents, and so does PRO. Nobody on the page deletes (the API does not allow it for PRO).
+  const canEdit = user?.userTypeId === 3 || user?.userTypeId === 4 || user?.userTypeId === 5;
   const [editing, setEditing] = useState<Document | null>(null);
   const [editError, setEditError] = useState('');
   const [editForm, setEditForm] = useState<any>({ documentTypeId: '', documentTitle: '', issueDate: '', expiryDate: '', identityNo: '', remarks: '', isSelf: true, isActive: true });

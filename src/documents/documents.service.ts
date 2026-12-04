@@ -59,7 +59,7 @@ export class DocumentsService {
     if (user?.activeBranchIds) where.profile = { employee: { branchId: { in: user.activeBranchIds } } };
     if (query.profileId) where.profileId = query.profileId;
     // Not HR: only your own documents, whatever was asked for.
-    if (user && ![UserType.SystemAdmin, UserType.HRAdmin].includes(user.userTypeId)) where.profileId = user.profileId;
+    if (user && ![UserType.SystemAdmin, UserType.HRAdmin, UserType.PRO].includes(user.userTypeId)) where.profileId = user.profileId;
     if (query.documentTypeId) where.documentTypeId = query.documentTypeId;
     if (query.isActive !== undefined) where.isActive = query.isActive;
     if (query.search) {
