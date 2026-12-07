@@ -13,6 +13,7 @@ async function main() {
   await seedMessages();
   await seedSystemConfigurations();
   await seedCompanyProfile();
+  await seedCountries();
   await seedUserTypes();
   await seedSystemAdmin();
   await seedRoles();
@@ -346,6 +347,23 @@ async function seedCompanyProfile() {
       create: { id: r.id, name: r.name, value: null, valueKind: r.valueKind, description: r.description },
       update: { description: r.description },
     });
+  }
+}
+
+/**
+ * Countries used for timezone, currency and profile layout. The migration creates the table
+ * but inserts no rows, so a fresh database would otherwise fall back to UTC for every employee.
+ * Idempotent: an existing row is left as the administrator set it.
+ */
+async function seedCountries() {
+  const countries = [
+    { isoCode: 'AE', name: 'United Arab Emirates', currencyCode: 'AED', defaultTimezone: 'Asia/Dubai', defaultLanguage: 'en', dateFormat: 'DD/MM/YYYY' },
+    { isoCode: 'IN', name: 'India', currencyCode: 'INR', defaultTimezone: 'Asia/Kolkata', defaultLanguage: 'en', dateFormat: 'DD/MM/YYYY' },
+    { isoCode: 'GB', name: 'United Kingdom', currencyCode: 'GBP', defaultTimezone: 'Europe/London', defaultLanguage: 'en', dateFormat: 'DD/MM/YYYY' },
+    { isoCode: 'US', name: 'United States', currencyCode: 'USD', defaultTimezone: 'America/New_York', defaultLanguage: 'en', dateFormat: 'MM/DD/YYYY' },
+  ];
+  for (const c of countries) {
+    await prisma.country.upsert({ where: { isoCode: c.isoCode }, create: c, update: {} });
   }
 }
 

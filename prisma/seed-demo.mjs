@@ -57,6 +57,8 @@ async function add() {
   const find = (type, text) => params.find((p) => p.parameterType.name === type && p.text === text)?.id ?? null;
   const branches = await prisma.branch.findMany({ select: { id: true, name: true } });
   const branchId = (name) => branches.find((b) => b.name === name)?.id ?? null;
+  // Shift ids differ between databases, so look the shift up by name instead of assuming id 1.
+  const shiftId = (await prisma.shift.findFirst({ where: { name: 'General' }, select: { id: true } }))?.id ?? null;
   const hash = await bcrypt.hash(PASSWORD, 12);
   const empIds = new Map();
   let made = 0;
@@ -67,7 +69,8 @@ async function add() {
       continue;
     }
     const emp = await prisma.$transaction(async (tx) => {
-      const profile = await tx.profile.create({ data: { name, lastName, email: `${username}@demo.test`, genderId: find('Gender', gender), userTypeId: UT[role] } });
+      // isSiteAccess: login is refused without it (auth.service loginRefusal "no_site_access").
+      const profile = await tx.profile.create({ data: { name, lastName, email: `${username}@demo.test`, genderId: find('Gender', gender), userTypeId: UT[role], isSiteAccess: true } });
       const employee = await tx.employee.create({
         data: {
           profileId: profile.id,
@@ -76,7 +79,7 @@ async function add() {
           designation: role === 'Manager' ? `${dept} Manager` : role === 'HRAdmin' ? 'HR Manager' : `${dept} Executive`,
           branchId: branchId(branch),
           employeeTypeId: find('Employee Type', empType),
-          shiftId: 1,
+          shiftId,
           reportingToId: reportsTo ? empIds.get(reportsTo) ?? null : null,
           workEmail: `${username}@demo.test`,
         },

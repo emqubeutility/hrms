@@ -38,6 +38,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
+    implementation("androidx.drawerlayout:drawerlayout:1.2.0")
     // Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     // Gson
