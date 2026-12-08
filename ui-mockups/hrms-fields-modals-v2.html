@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRMS — Fields and modals v2</title>
+<style>
+:root{--p:#703d57;--p2:#402a2c;--ink:#241715;--s1:#957186;--s3:#d9b8c4;--t1:#faf5f7;--t2:#f3e8ed;--muted:#7d686f;--line:#eadfe4;--bg:#f8f4f5;--red:#c0364c;--green:#0f9d76;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+main{max-width:1080px;margin:0 auto;padding:24px;display:grid;gap:16px}
+h1{font-size:22px}h2{font-size:15px}p,small{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 6px 22px #402a2c0a;display:grid;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:start}
+.f{display:grid;gap:5px;min-width:0}
+.f>label,.f>.lb{font-size:12.5px;font-weight:600}
+.req::after{content:" *";color:var(--red)}
+.opt{font-weight:400;color:var(--muted)}
+.f small{font-size:12px}
+.in{width:100%;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;transition:border-color .2s,box-shadow .2s}
+textarea.in{height:auto;padding:10px 12px;resize:vertical}
+.in:hover{border-color:var(--s3)}
+.in:focus,.in:focus-within,.in.open{outline:0;border-color:var(--p);box-shadow:0 0 0 3px #703d5722}
+.in:disabled,.in[readonly]{background:var(--t1);color:var(--muted);border-style:dashed}
+.bad .in{border-color:var(--red)}.bad small{color:var(--red)}
+.good .in{border-color:var(--green)}.good small{color:var(--green)}
+.group{display:flex;align-items:center;padding:0;overflow:hidden}
+.group input{border:0;outline:0;flex:1;min-width:0;height:100%;padding:0 12px;background:none}
+.group span,.group button{padding:0 12px;color:var(--muted);white-space:nowrap;align-self:stretch;display:grid;place-items:center;background:var(--t1);font-size:12.5px}
+.group button{color:var(--p);font-weight:700}
+/* dropdown */
+.dd{position:relative}
+.trig{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}
+.trig::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);rotate:45deg;translate:0 -2px;flex:none;transition:rotate .25s}
+.trig.open::after{rotate:225deg;translate:0 2px}
+.ph0{color:#a8969d}
+.menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 16px 34px #402a2c22;animation:pop .2s var(--ease)}
+.menu input{height:36px;margin-bottom:4px}
+.menu button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:9px}
+.menu button:hover{background:var(--t1)}
+.menu [aria-selected=true]{background:var(--t2);color:var(--p);font-weight:700}
+.menu [aria-selected=true]::after{content:"✓"}
+.chips{display:flex;flex-wrap:wrap;gap:6px;height:auto;min-height:42px;padding:6px;align-items:center}
+.chip{background:var(--t2);color:var(--p);border-radius:8px;padding:3px 4px 3px 10px;font-weight:600;font-size:12.5px;display:flex;gap:4px;align-items:center}
+.chip button{color:inherit;padding:0 4px}
+/* calendar */
+.cal{width:260px;right:auto;padding:10px}
+.cal header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px}
+.cal header button{width:30px;justify-content:center}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.days i{font-style:normal;font-size:11px;color:var(--muted);padding:4px 0}
+.days button{justify-content:center;padding:6px 0}
+.days .we{color:var(--s1)}
+.days button[aria-selected=true]{background:var(--p);color:#fff}.days button[aria-selected=true]::after{content:none}
+/* choices */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.check{display:flex;gap:9px;align-items:center;cursor:pointer}
+.check input:not(.sw){width:18px;height:18px;accent-color:var(--p)}
+.seg{display:inline-flex;background:var(--t1);border:1px solid var(--line);border-radius:12px;padding:3px;justify-self:start;flex-wrap:wrap}
+.seg label{cursor:pointer}.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:6px 16px;border-radius:9px;color:var(--muted);font-weight:600;transition:.25s var(--ease)}
+.seg input:checked+span{background:var(--p);color:#fff}
+.seg input:focus-visible+span{outline:2px solid var(--p)}
+.sw{appearance:none;width:42px;height:24px;border-radius:99px;background:#dcd2d6;position:relative;cursor:pointer;transition:.25s;flex:none}
+.sw::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.25s var(--ease)}
+.sw:checked{background:var(--p)}.sw:checked::after{left:21px}
+.drop{border:1.5px dashed var(--s3);border-radius:14px;padding:18px;text-align:center;background:var(--t1);cursor:pointer;transition:.25s}
+.drop:hover{border-color:var(--p);background:var(--t2)}.drop b{color:var(--p)}
+.file{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.ext{width:36px;height:36px;border-radius:10px;background:var(--t2);color:var(--p);font-size:10px;font-weight:800;display:grid;place-items:center;flex:none}
+.file div{flex:1;min-width:0}.file small{display:block}
+/* buttons */
+.btn{border-radius:12px;padding:10px 18px;font-weight:600;border:1px solid transparent;transition:.25s var(--ease)}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 16px #402a2c1f}
+.btn.pri{background:var(--p);color:#fff}.btn.sec{border-color:var(--s3);color:var(--p);background:#fff}
+.btn.txt{color:var(--p)}.btn.txt:hover{background:var(--t2);box-shadow:none}
+.btn.dan{background:var(--red);color:#fff}.btn.ok{background:var(--green);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.spin::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;margin-right:8px;vertical-align:-1px;animation:turn .7s linear infinite}
+/* modal */
+dialog{margin:auto;border:0;border-radius:22px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px);padding:0;overflow:hidden;color:var(--ink);box-shadow:0 30px 70px #241715aa}
+dialog[open]{display:flex;flex-direction:column;animation:pop .3s var(--ease)}
+dialog::backdrop{background:#24171566;backdrop-filter:blur(4px)}
+dialog.sm{width:min(420px,calc(100vw - 24px))}dialog.lg{width:min(760px,calc(100vw - 24px))}
+dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;border-radius:22px 0 0 22px;width:min(460px,100vw)}
+dialog.drawer[open]{animation:slide .35s var(--ease)}
+.mh{display:flex;justify-content:space-between;gap:12px;padding:16px 22px;background:var(--t1);border-bottom:1px solid var(--line)}
+.mh h2{font-size:17px}.x{width:32px;height:32px;border-radius:10px;color:var(--muted);flex:none}.x:hover{background:var(--t2);color:var(--p)}
+.mb{padding:20px 22px;overflow:auto;display:grid;gap:14px;flex:1;align-content:start}
+.mf{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line)}
+.confirm{text-align:center;padding:26px 24px 8px;display:grid;gap:8px;justify-items:center}
+.badge{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:24px;font-weight:800;background:#fbe9ec;color:var(--red)}
+.badge.ok{background:#e4f5f0;color:var(--green)}
+.confirm+.mf{border:0;justify-content:center;padding-bottom:22px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--t1);border-radius:14px;padding:14px}
+.facts small{display:block;font-size:11.5px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--p2);color:#fff;border-radius:14px;padding:12px 18px;box-shadow:0 14px 30px #24171544;opacity:0;translate:0 12px;transition:.3s var(--ease);pointer-events:none;z-index:9}
+.toast.on{opacity:1;translate:0}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes slide{from{transform:translateX(100%)}}
+@keyframes turn{to{rotate:360deg}}
+@media(max-width:600px){main{padding:12px}.facts{grid-template-columns:1fr}.mf .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- v2 ---------- */
+body{background:radial-gradient(900px 420px at 100% -5%,#703d571c,transparent),var(--bg);background-attachment:fixed}
+.hero{border-radius:24px;padding:26px 28px;color:#fff;background:linear-gradient(120deg,var(--p2),var(--p) 65%,var(--s1));position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;border:38px solid #ffffff14;right:-60px;top:-110px}
+.hero p{color:#ffffffc4}
+.card{grid-template-columns:200px minmax(0,1fr);column-gap:28px;padding:24px;border-radius:24px}
+.card>.intro{grid-row:1/span 6;border-right:1px solid var(--line);padding-right:20px;align-self:stretch}
+.card>.intro h2{margin-bottom:6px}.card>.intro h2::before{content:"";display:block;width:28px;height:4px;border-radius:9px;background:var(--p);margin-bottom:10px;transition:width .35s var(--ease)}
+.card:focus-within>.intro h2::before{width:64px}
+.card>:not(.intro){grid-column:2}
+/* framed fields: the label lives inside the box */
+.f:has(>.in,>.dd){position:relative}
+.f:has(>.in,>.dd)>label,.f:has(>.in,>.dd)>.lb{position:absolute;left:15px;top:8px;z-index:1;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.2px;pointer-events:none;transition:color .2s}
+.f:has(>.in,>.dd):focus-within>label,.f:has(>.in,>.dd):focus-within>.lb{color:var(--p)}
+.f>.in,.f>.dd>.in{height:58px;padding:20px 14px 2px;border-radius:15px;border:1.5px solid transparent;background:var(--t2)}
+.f>.in:hover,.f>.dd>.in:hover{border-color:var(--s3)}
+.f>.in:focus,.f>.in:focus-within,.f>.dd>.in:focus,.f>.dd>.in.open{background:#fff;border-color:var(--p);box-shadow:0 0 0 4px #703d571a,0 8px 18px #402a2c14}
+.f>textarea.in{height:auto;padding:27px 14px 10px}
+.f>.group{padding:0}.f>.group input{padding:20px 12px 2px}.f>.group>span,.f>.group>button{background:none;padding-top:18px}
+.f>.group>span:first-child{padding-left:14px}.f>.group>span:first-child+input{padding-left:0}
+.f>.chips{height:auto;min-height:58px;padding:26px 10px 7px}.chip{background:#fff}
+.f>.dd>.trig{padding-right:16px}.f>.dd>.trig::after{translate:0 -9px}.f>.dd>.trig.open::after{translate:0 -5px}
+.f>.in:disabled,.f>.in[readonly]{background:repeating-linear-gradient(135deg,var(--t1) 0 8px,#f5edf0 8px 16px);border:1.5px dashed var(--s3)}
+.f.bad>.in{border-color:var(--red);background:#fdf1f3}.f.good>.in{border-color:var(--green);background:#eff9f6}
+.f.bad>.in{animation:shake .45s}
+.f>small{padding-left:4px}
+/* option cards */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tiles label{cursor:pointer;position:relative}.tiles input{position:absolute;opacity:0}
+.tiles span{display:block;height:100%;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;transition:.3s var(--ease)}
+.tiles b{display:block}.tiles small{display:block}
+.tiles span::after{content:"✓";position:absolute;right:10px;top:10px;width:20px;height:20px;border-radius:50%;background:var(--p);color:#fff;font-size:11px;display:grid;place-items:center;scale:0;transition:scale .3s var(--ease)}
+.tiles label:hover span{translate:0 -2px;box-shadow:0 10px 20px #402a2c14}
+.tiles input:checked+span{border-color:var(--p);background:var(--t2)}.tiles input:checked+span::after{scale:1}
+.tiles input:focus-visible+span{outline:2px solid var(--p);outline-offset:2px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:14px;border:1px solid var(--line);border-radius:16px;padding:12px 16px;cursor:pointer}
+.set:has(:checked){border-color:var(--s3);background:var(--t1)}.set small{display:block}
+.drop{padding:24px;border-width:2px}.drop::before{content:"↑";display:grid;place-items:center;width:40px;height:40px;margin:0 auto 8px;border-radius:14px;background:var(--p);color:#fff;font-size:20px;transition:translate .3s var(--ease)}.drop:hover::before{translate:0 -4px}
+.btn{border-radius:14px;padding:11px 20px}.btn.pri{background:linear-gradient(135deg,var(--p),var(--p2))}
+.openers{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.openers .btn{text-align:left;padding:14px 16px}.openers small{display:block;font-weight:400}
+/* modals */
+dialog{border-radius:26px}dialog.drawer{border-radius:26px;margin:10px 10px 10px auto;height:calc(100vh - 20px);max-height:calc(100vh - 20px)}
+dialog::backdrop{background:#2417157a;backdrop-filter:blur(8px)}
+.mh{background:linear-gradient(120deg,var(--p2),var(--p));color:#fff;border:0;padding:20px 24px;align-items:center}
+.mh small{color:#ffffffbd}.mh .x{color:#fff;background:#ffffff1f}.mh .x:hover{background:#ffffff3d;color:#fff;rotate:90deg}.x{transition:.3s var(--ease)}
+.mb{padding:22px 24px}.mf{padding:16px 24px;background:var(--t1);align-items:center}
+.mb>*{animation:rise .4s var(--ease) backwards}.mb>:nth-child(2){animation-delay:.05s}.mb>:nth-child(3){animation-delay:.1s}.mb>:nth-child(4){animation-delay:.15s}
+.steps{display:flex;gap:8px;list-style:none}
+.steps li{flex:1;border-top:4px solid var(--line);padding-top:6px;font-size:12px;font-weight:700;color:var(--muted);transition:.3s}
+.steps li.on{border-color:var(--p);color:var(--p)}
+[data-step]{display:grid;gap:14px;animation:rise .35s var(--ease)}[hidden]{display:none!important}
+.person{display:flex;gap:12px;align-items:center}.av{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;font-weight:800;background:#fff;color:var(--p);flex:none}
+.meter{height:8px;border-radius:9px;background:var(--t2);overflow:hidden;display:flex}.meter i{display:block;background:var(--p);animation:grow .8s var(--ease)}.meter i+i{background:var(--s3)}
+.confirm{padding-top:32px}.badge{width:64px;height:64px;border-radius:22px;box-shadow:0 0 0 10px #c0364c12}.badge.ok{box-shadow:0 0 0 10px #0f9d7612}
+.toast::after{content:"";position:absolute;left:14px;right:14px;bottom:4px;height:3px;border-radius:9px;background:#ffffff66;transform-origin:left}.toast.on::after{animation:drain 2.2s linear forwards}
+@keyframes rise{from{opacity:0;translate:0 10px}}
+@keyframes shake{25%{translate:-5px}50%{translate:5px}75%{translate:-3px}}
+@keyframes grow{from{width:0}}
+@keyframes drain{to{transform:scaleX(0)}}
+@media(max-width:760px){.card{grid-template-columns:minmax(0,1fr)}.card>.intro{grid-row:auto;border:0;padding:0}.card>:not(.intro){grid-column:1}dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero"><h1>Fields and modals</h1><p>Version 2. Labels sit inside the fields. Try the dropdowns, option cards and modals.</p></header>
+
+  <section class="card">
+    <div class="intro"><h2>Text fields and states</h2><p>Normal, checked, error, read-only and disabled.</p></div>
+    <div class="grid">
+      <div class="f"><label class="req" for="a1">First name</label><input class="in" id="a1" placeholder="Enter first name"></div>
+      <div class="f"><label for="a2">Email <span class="opt">(optional)</span></label><input class="in" id="a2" type="email" placeholder="name@company.com"><small>Used for password reset links.</small></div>
+      <div class="f good"><label for="a3">Username</label><input class="in" id="a3" value="ed-681"><small>Username is available.</small></div>
+      <div class="f bad"><label class="req" for="a4">Last name</label><input class="in" id="a4" aria-invalid="true"><small>Enter the last name.</small></div>
+      <div class="f"><label for="a5">Employee code</label><input class="in" id="a5" value="Generated on save" readonly></div>
+      <div class="f"><label for="a6">Branch</label><input class="in" id="a6" value="Dubai Head Office" disabled><small>Set by your access.</small></div>
+      <div class="f"><label for="a7">Basic salary</label><div class="in group"><span>AED</span><input id="a7" type="number" placeholder="0.00"></div></div>
+      <div class="f"><label for="a8">Password</label><div class="in group"><input id="a8" type="password" value="sample"><button type="button" id="peek">Show</button></div></div>
+      <div class="f"><label for="a9">Mobile</label><div class="in group"><span>+971</span><input id="a9" type="tel" placeholder="50 000 0000"></div></div>
+    </div>
+    <div class="f"><label for="b1">Reason</label><textarea class="in" id="b1" rows="3" maxlength="250" placeholder="Why do you need this leave?"></textarea><small id="len">0 / 250</small></div>
+  </section>
+
+  <section class="card">
+    <div class="intro"><h2>Dropdowns, dates and time</h2><p>Single, searchable, multi-select, date, range and time.</p></div>
+    <div class="grid">
+      <div class="f"><span class="lb req">Gender</span><div class="dd" data-select><button type="button" class="in trig" aria-haspopup="listbox"><span class="ph0">Select</span></button><div class="menu" role="listbox" hidden><button type="button" role="option">Male</button><button type="button" role="option">Female</button></div></div></div>
+      <div class="f"><span class="lb">Reporting manager</span><div class="dd" data-select><button type="button" class="in trig" aria-haspopup="listbox"><span class="ph0">Search employees</span></button><div class="menu" role="listbox" hidden><input class="in" type="search" placeholder="Type a name..." aria-label="Search options"><button type="button" role="option">Sanjay Menon</button><button type="button" role="option">Meera Iyer</button><button type="button" role="option">Imran Sheikh</button></div></div><small>Shows a search box for long lists.</small></div>
+      <div class="f"><span class="lb">Languages known</span><div class="in chips"><span class="chip">English <button type="button" aria-label="Remove English">×</button></span><span class="chip">Hindi <button type="button" aria-label="Remove Hindi">×</button></span><span class="chip">Arabic <button type="button" aria-label="Remove Arabic">×</button></span></div><small>Choose all that apply.</small></div>
+      <div class="f"><label for="d1">Date of birth</label><div class="dd" data-date><input class="in" id="d1" placeholder="dd/mm/yyyy" inputmode="none"><div class="menu cal" hidden><header><button type="button" aria-label="Previous month">‹</button>December 2026<button type="button" aria-label="Next month">›</button></header><div class="days" id="days"></div></div></div></div>
+      <div class="f"><span class="lb">Leave period</span><div class="in group"><input type="text" value="14/12/2026" aria-label="From"><span>to</span><input type="text" value="18/12/2026" aria-label="To"></div><small>5 days</small></div>
+      <div class="f"><label for="t1">Shift start</label><input class="in" id="t1" type="time" value="09:00"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="intro"><h2>Choices and uploads</h2><p>Option cards, settings switches and files.</p></div>
+    <div class="tiles"><label><input type="radio" name="dur" checked><span><b>Full day</b><small>09:00 – 18:00</small></span></label><label><input type="radio" name="dur"><span><b>First half</b><small>09:00 – 13:30</small></span></label><label><input type="radio" name="dur"><span><b>Second half</b><small>13:30 – 18:00</small></span></label></div>
+    <div class="grid"><label class="set"><span><b>Login enabled</b><small>Can sign in to HRMS</small></span><input type="checkbox" class="sw" role="switch" checked></label><label class="set"><span><b>Site access</b><small>Can mark attendance on site</small></span><input type="checkbox" class="sw" role="switch"></label></div>
+    <div class="row"><label class="check"><input type="checkbox" checked> Same as present address</label><label class="check"><input type="checkbox"> Send a welcome email</label></div>
+    <div class="grid">
+      <label class="drop"><b>Choose a file</b> or drop it here<br><small>PDF, JPG or PNG, up to 5 MB</small><input type="file" hidden></label>
+      <div class="f"><div class="file"><span class="ext">PDF</span><div>passport.pdf<small>420 KB · Uploaded</small></div><button type="button" class="btn txt">View</button><button type="button" class="x" aria-label="Remove file">✕</button></div><div class="file"><span class="ext">JPG</span><div>visa-page.jpg<small>1.2 MB · Uploaded</small></div><button type="button" class="btn txt">View</button><button type="button" class="x" aria-label="Remove file">✕</button></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="intro"><h2>Buttons</h2><p>One main action per screen.</p></div>
+    <div class="row"><button type="button" class="btn pri">Save</button><button type="button" class="btn sec">Cancel</button><button type="button" class="btn txt">Reset</button><button type="button" class="btn ok">Approve</button><button type="button" class="btn dan">Deactivate</button><button type="button" class="btn pri spin" disabled>Saving</button><button type="button" class="btn pri" disabled>Disabled</button></div>
+  </section>
+
+  <section class="card">
+    <div class="intro"><h2>Modals</h2><p>Open each one to see it.</p></div>
+    <div class="openers"><button type="button" class="btn sec" data-open="m-form">Form<small>Short entry</small></button><button type="button" class="btn sec" data-open="m-large">Step form<small>Long entry in steps</small></button><button type="button" class="btn sec" data-open="m-approve">Approval<small>With leave balance</small></button><button type="button" class="btn sec" data-open="m-confirm">Confirm<small>Risky action</small></button><button type="button" class="btn sec" data-open="m-done">Success<small>After saving</small></button><button type="button" class="btn sec" data-open="m-drawer">Side drawer<small>Form beside a list</small></button></div>
+  </section>
+  <small>Sample data.</small>
+</main>
+
+<dialog id="m-form" class="sm" aria-labelledby="h-form">
+  <div class="mh"><div><h2 id="h-form">Create user</h2><small>Give an employee a login.</small></div><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mb">
+    <div class="f"><label for="u1">Username</label><input class="in" id="u1"></div>
+    <div class="f"><label for="u2">Email <span class="opt">(optional)</span></label><input class="in" id="u2" type="email"><small>Leave empty to use the profile email.</small></div>
+    <div class="f"><label for="u3">Password <span class="opt">(optional)</span></label><input class="in" id="u3" type="password" placeholder="Leave empty to generate one"></div>
+    <div class="f"><label for="u4">User type</label><select class="in" id="u4"><option>Select user type</option><option>Executive</option><option>Manager</option></select></div>
+  </div>
+  <div class="mf"><button type="button" class="btn sec" data-close>Cancel</button><button type="button" class="btn pri" data-save="User created">Create</button></div>
+</dialog>
+
+<dialog id="m-large" class="lg" aria-labelledby="h-large">
+  <div class="mh"><div><h2 id="h-large">Create document</h2><small>Three short steps. Fields marked * are required.</small></div><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mb">
+    <ol class="steps"><li class="on">1. Details</li><li>2. Dates</li><li>3. File</li></ol>
+    <div data-step><div class="grid"><div class="f"><label class="req" for="l1">Document type</label><select class="in" id="l1"><option>Passport</option><option>Visa</option></select></div><div class="f"><label class="req" for="l2">Document number</label><input class="in" id="l2"></div></div></div>
+    <div data-step hidden><div class="grid"><div class="f"><label for="l3">Issue date</label><input class="in" id="l3" placeholder="dd/mm/yyyy"></div><div class="f"><label for="l4">Expiry date</label><input class="in" id="l4" placeholder="dd/mm/yyyy"></div></div></div>
+    <div data-step hidden><label class="drop"><b>Choose a file</b> or drop it here<br><small>PDF, JPG or PNG, up to 5 MB</small><input type="file" hidden></label><div class="f"><label for="l5">Notes</label><textarea class="in" id="l5" rows="3"></textarea></div></div>
+  </div>
+  <div class="mf"><small id="stepno" style="margin-right:auto">Step 1 of 3</small><button type="button" class="btn sec" id="back" disabled>Back</button><button type="button" class="btn pri" id="next">Next</button></div>
+</dialog>
+
+<dialog id="m-approve" aria-labelledby="h-app">
+  <div class="mh"><div class="person"><span class="av">BT</span><div><h2 id="h-app">Binu Thapa</h2><small>EA-317 · Leave request</small></div></div><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mb">
+    <div class="facts"><div><small>Leave type</small><b>Annual leave</b></div><div><small>Days</small><b>5</b></div><div><small>From</small><b>14 Dec 2026</b></div><div><small>To</small><b>18 Dec 2026</b></div></div>
+    <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Annual leave balance</b><small>18 left · this request uses 5</small></div><div class="meter"><i style="width:43%"></i><i style="width:17%"></i></div></div>
+    <div class="f"><label for="n1">Comment <span class="opt">(needed to reject)</span></label><textarea class="in" id="n1" rows="3"></textarea></div>
+  </div>
+  <div class="mf"><button type="button" class="btn sec" data-save="Request rejected">Reject</button><button type="button" class="btn ok" data-save="Request approved">Approve</button></div>
+</dialog>
+
+<dialog id="m-confirm" class="sm" aria-labelledby="h-con">
+  <div class="confirm"><span class="badge">!</span><h2 id="h-con">Deactivate this user?</h2><p>Binu Thapa will not be able to sign in. You can activate the user again later.</p></div>
+  <div class="mf"><button type="button" class="btn sec" data-close autofocus>Keep active</button><button type="button" class="btn dan" data-save="User deactivated">Deactivate</button></div>
+</dialog>
+
+<dialog id="m-done" class="sm" aria-labelledby="h-done">
+  <div class="confirm"><span class="badge ok">✓</span><h2 id="h-done">Employee created</h2><p>Employee code EA-321 was generated.</p></div>
+  <div class="mf"><button type="button" class="btn sec" data-close>Close</button><button type="button" class="btn pri" data-close>View profile</button></div>
+</dialog>
+
+<dialog id="m-drawer" class="drawer" aria-labelledby="h-dr">
+  <div class="mh"><div><h2 id="h-dr">New shift</h2><small>For long forms beside a list.</small></div><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mb">
+    <div class="f"><label class="req" for="s1">Shift name</label><input class="in" id="s1"></div>
+    <div class="grid"><div class="f"><label for="s2">Start</label><input class="in" id="s2" type="time" value="09:00"></div><div class="f"><label for="s3">End</label><input class="in" id="s3" type="time" value="18:00"></div></div>
+    <div class="f"><label for="s4">Grace period</label><div class="in group"><input id="s4" type="number" value="10"><span>minutes</span></div></div>
+    <label class="check"><input type="checkbox" class="sw" role="switch" checked> Active</label>
+  </div>
+  <div class="mf"><button type="button" class="btn sec" data-close>Cancel</button><button type="button" class="btn pri" data-save="Shift saved">Save shift</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (s) => document.querySelector(s), all = (s) => document.querySelectorAll(s);
+$('#days').innerHTML = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => `<i>${d}</i>`).join('') + '<i></i>' + Array.from({ length: 31 }, (_, i) => `<button type="button" class="${(i + 1) % 7 === 5 || (i + 1) % 7 === 6 ? 'we' : ''}" data-day="${i + 1}">${i + 1}</button>`).join('');
+const closeMenus = (keep) => all('.dd').forEach((d) => { if (d !== keep) { d.querySelector('.menu').hidden = true; d.firstElementChild.classList.remove('open'); } });
+let timer;
+const toast = (text) => { const t = $('#toast'); t.textContent = text; t.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), 2200); };
+document.addEventListener('click', (e) => {
+  const dd = e.target.closest('.dd'), opt = e.target.closest('[role=option]'), day = e.target.closest('[data-day]');
+  closeMenus(dd);
+  if (dd) {
+    const menu = dd.querySelector('.menu');
+    if (e.target.closest('.dd > :first-child')) { menu.hidden = !menu.hidden; dd.firstElementChild.classList.toggle('open', !menu.hidden); }
+    if (opt) { menu.querySelectorAll('[role=option]').forEach((o) => o.setAttribute('aria-selected', o === opt)); const label = dd.querySelector('.trig span'); label.textContent = opt.textContent; label.className = ''; closeMenus(); }
+    if (day) { $('#d1').value = `${day.dataset.day.padStart(2, '0')}/12/2026`; menu.querySelectorAll('[data-day]').forEach((d) => d.setAttribute('aria-selected', d === day)); closeMenus(); }
+  }
+  const open = e.target.closest('[data-open]'), close = e.target.closest('[data-close]'), save = e.target.closest('[data-save]'), chip = e.target.closest('.chip button');
+  if (open) document.getElementById(open.dataset.open).showModal();
+  if (close || save) e.target.closest('dialog').close();
+  if (save) toast(save.dataset.save);
+  if (chip) chip.parentElement.remove();
+  if (e.target.tagName === 'DIALOG') e.target.close(); // click outside
+});
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus());
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'b1') $('#len').textContent = `${e.target.value.length} / 250`;
+  if (e.target.closest('.menu')) e.target.parentElement.querySelectorAll('[role=option]').forEach((o) => (o.style.display = o.textContent.toLowerCase().includes(e.target.value.toLowerCase()) ? '' : 'none'));
+});
+$('#peek').addEventListener('click', (e) => { const i = $('#a8'); i.type = i.type === 'password' ? 'text' : 'password'; e.target.textContent = i.type === 'password' ? 'Show' : 'Hide'; });
+
+let step = 0;
+const showStep = (n) => {
+  step = n;
+  all('[data-step]').forEach((el, i) => (el.hidden = i !== n));
+  all('.steps li').forEach((el, i) => el.classList.toggle('on', i <= n));
+  $('#stepno').textContent = `Step ${n + 1} of 3`;
+  $('#back').disabled = n === 0;
+  $('#next').textContent = n === 2 ? 'Save document' : 'Next';
+};
+$('#back').addEventListener('click', () => showStep(step - 1));
+$('#next').addEventListener('click', () => { if (step < 2) return showStep(step + 1); $('#m-large').close(); toast('Document saved'); });
+document.querySelector('[data-open=m-large]').addEventListener('click', () => showStep(0));
+</script>
+</body>
+</html>

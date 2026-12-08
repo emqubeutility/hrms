@@ -147,3 +147,7 @@ Append-only. Each entry: ID, date, decision, rationale, status (proposed/approve
   3. **Nationality** is a dropdown from the Nationality parameter catalog (parameter type 19). The local seed adds 33 common nationalities and puts "Other" last. **Reporting manager** is a dropdown of active employees (stored as the employee id, shown as "Name (code)"). An employee can't be their own manager.
   4. **Add Employee** uses the full nine-section profile form (`/employee-profile/new`). `POST /employee-profile/validate` checks every section first, and nothing is saved until the whole form is valid. Then the employee is created, and every filled section and the photo are saved. If a later section save fails, the employee still exists and the profile page names the sections to save again.
 - Not in this release: salary revisions or history per template, effective-dated templates, formula components (for example HRA as a % of basic), and deductions.
+
+## 2026-12-09: My profile highlights (proposed)
+
+The user asked for the full My profile mockup, including blocks with no legacy source. New table `employee_highlights` (kinds CAREER, AWARD, KUDOS, GOAL, TRAINING, ASSET) and read-only `GET /employees/:id/highlights` (self, manager, HR, PRO). There is no screen or API to enter these entries yet.

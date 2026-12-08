@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRMS — Glass Dashboard</title>
+<style>
+:root{--text:#eafaf6;--muted:#8fb0ac;--glass:#ffffff0b;--line:#ffffff17;--teal:#2dd4bf;--lime:#a3e635;--amber:#fbbf24;--rose:#fb7185;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#06141a;color:var(--text);min-height:100vh;font-size:14px;overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+.aurora{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.aurora i{position:absolute;width:48vw;height:48vw;border-radius:50%;filter:blur(90px);opacity:.28;animation:drift 18s ease-in-out infinite alternate}
+.aurora i:nth-child(1){background:#0d9488;top:-18vw;left:-10vw}
+.aurora i:nth-child(2){background:#2563eb;top:20vh;right:-18vw;animation-delay:-6s}
+.aurora i:nth-child(3){background:#65a30d;bottom:-24vw;left:25vw;animation-delay:-11s}
+
+.wrap{max-width:1200px;margin:auto;padding:18px 20px 50px}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);border-radius:24px}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 14px;border-radius:99px;position:sticky;top:12px;z-index:5;flex-wrap:wrap}
+.logo{font-weight:800;font-size:18px;padding-left:8px}
+.logo span{color:var(--teal)}
+nav{display:flex;position:relative;overflow-x:auto;max-width:100%}
+nav button{padding:9px 18px;border-radius:99px;color:var(--muted);position:relative;z-index:1;transition:color .3s}
+nav button:hover{color:var(--text)}
+nav button.on{color:#042f2e;font-weight:700}
+#slider{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--lime));transition:left .45s var(--ease),width .45s var(--ease)}
+.me{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--teal),#2563eb);font-weight:700;font-size:12px;flex:none}
+
+h1{font-size:clamp(28px,4.5vw,46px);font-weight:300;margin:34px 0 4px;letter-spacing:-1px}
+h1 b{font-weight:800;background:linear-gradient(90deg,var(--teal),var(--lime),var(--teal));background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+.sub{color:var(--muted);margin-bottom:24px}
+
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tile{padding:22px;position:relative;overflow:hidden;animation:pop .7s var(--ease) backwards;transition:transform .25s var(--ease),border-color .3s;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))}
+.tile::before{content:"";position:absolute;inset:0;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#2dd4bf26,transparent 70%);opacity:0;transition:opacity .3s;pointer-events:none}
+.tile:hover{border-color:#2dd4bf66}
+.tile:hover::before{opacity:1}
+.w2{grid-column:span 2}.tall{grid-row:span 2}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:14px}
+.num{font-size:44px;font-weight:800;letter-spacing:-2px;line-height:1}
+.trend{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:99px;font-size:12px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent)}
+
+.ring{width:210px;height:210px;margin:10px auto;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:3;stroke-linecap:round;transition:stroke-width .25s}
+.ring .v{animation:draw 1.6s var(--ease) backwards}
+.ring .v:hover{stroke-width:4.2}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.key{display:flex;justify-content:space-between;padding:9px 6px;border-bottom:1px solid var(--line);transition:padding .25s var(--ease)}
+.key:hover{padding-left:14px}
+.key b{color:var(--c)}
+
+.chart{width:100%;height:170px;overflow:visible}
+.chart path.l{fill:none;stroke:var(--teal);stroke-width:3;stroke-dasharray:1;animation:line 1.8s var(--ease) backwards}
+.chart circle{fill:#06141a;stroke:var(--lime);stroke-width:3;transition:r .2s;cursor:pointer}
+.chart circle:hover{r:9}
+.days{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+
+.req{display:flex;align-items:center;gap:12px;padding:11px;border-radius:16px;transition:background .25s,transform .35s var(--ease),opacity .35s}
+.req:hover{background:#ffffff0f;transform:translateX(6px)}
+.req .info{flex:1;min-width:0}
+.req small{display:block;color:var(--muted)}
+.req.gone{transform:translateX(60px);opacity:0}
+.act{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);flex:none;transition:.25s var(--ease)}
+.act:hover{background:var(--c);color:#06141a;transform:scale(1.18) rotate(8deg)}
+
+.quick{display:flex;gap:10px;flex-wrap:wrap}
+.quick button{flex:1 1 120px;padding:14px;border-radius:99px;border:1px solid var(--line);transition:.3s var(--ease)}
+.quick button:hover{background:linear-gradient(90deg,var(--teal),var(--lime));color:#042f2e;font-weight:700;transform:translateY(-4px);box-shadow:0 10px 30px #2dd4bf55}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,90px);opacity:0;pointer-events:none;background:var(--text);color:#06141a;padding:12px 22px;border-radius:99px;font-weight:600;transition:.45s var(--ease)}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+@keyframes pop{from{opacity:0;transform:translateY(30px) scale(.95)}}
+@keyframes drift{to{transform:translate(9vw,7vh) scale(1.2)}}
+@keyframes shine{to{background-position:200% 0}}
+@keyframes draw{from{stroke-dasharray:0 100}}
+@keyframes line{from{stroke-dashoffset:1}}
+
+@media(max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}header{border-radius:24px;position:static}}
+@media(max-width:560px){.bento{grid-template-columns:minmax(0,1fr)}.w2{grid-column:auto}.tall{grid-row:auto}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="glass">
+    <div class="logo">People<span>Hub</span></div>
+    <nav id="nav"><i id="slider"></i><button class="on">Overview</button><button>People</button><button>Attendance</button><button>Leave</button><button>Payroll</button></nav>
+    <div class="me">AD</div>
+  </header>
+
+  <h1>Your team is <b>93% present</b> today.</h1>
+  <p class="sub">Sample data · 3 leave requests need your decision.</p>
+
+  <main class="bento">
+    <section class="tile glass"><h2>Employees</h2><div class="num" data-n="248">248</div><span class="trend" style="--c:var(--lime)">▲ 6 this month</span></section>
+    <section class="tile glass" style="animation-delay:.08s"><h2>Present</h2><div class="num" data-n="231">231</div><span class="trend" style="--c:var(--teal)">▲ 2% vs last week</span></section>
+    <section class="tile glass w2 tall" style="animation-delay:.16s">
+      <h2>Leave requests</h2>
+      <div id="reqs">
+        <div class="req"><div class="me">AK</div><div class="info">Aisha Khan<small>Annual · 12–16 Dec</small></div><button class="act" style="--c:var(--lime)" data-do="approved" aria-label="Approve">✓</button><button class="act" style="--c:var(--rose)" data-do="rejected" aria-label="Reject">✕</button></div>
+        <div class="req"><div class="me">RM</div><div class="info">Rahul Mehta<small>Sick · 09 Dec</small></div><button class="act" style="--c:var(--lime)" data-do="approved" aria-label="Approve">✓</button><button class="act" style="--c:var(--rose)" data-do="rejected" aria-label="Reject">✕</button></div>
+        <div class="req"><div class="me">ST</div><div class="info">Sara Thomas<small>Comp off · 18 Dec</small></div><button class="act" style="--c:var(--lime)" data-do="approved" aria-label="Approve">✓</button><button class="act" style="--c:var(--rose)" data-do="rejected" aria-label="Reject">✕</button></div>
+      </div>
+      <p class="sub" id="done" hidden style="margin:20px 0">All caught up 🎉</p>
+    </section>
+    <section class="tile glass" style="animation-delay:.24s"><h2>On leave</h2><div class="num" data-n="12">12</div><span class="trend" style="--c:var(--amber)">4 return tomorrow</span></section>
+    <section class="tile glass" style="animation-delay:.32s"><h2>Late arrivals</h2><div class="num" data-n="5">5</div><span class="trend" style="--c:var(--rose)">▼ 3 vs yesterday</span></section>
+
+    <section class="tile glass w2" style="animation-delay:.4s">
+      <h2>Attendance this week (%)</h2>
+      <svg class="chart" viewBox="0 0 500 150">
+        <path class="l" pathLength="1" d="M10 60 L106 30 L202 45 L298 90 L394 52 L490 130"/>
+        <circle cx="10" cy="60" r="6"><title>Mon 92%</title></circle><circle cx="106" cy="30" r="6"><title>Tue 96%</title></circle><circle cx="202" cy="45" r="6"><title>Wed 94%</title></circle><circle cx="298" cy="90" r="6"><title>Thu 87%</title></circle><circle cx="394" cy="52" r="6"><title>Fri 93%</title></circle><circle cx="490" cy="130" r="6"><title>Sat 64%</title></circle>
+      </svg>
+      <div class="days"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+    </section>
+
+    <section class="tile glass w2 tall" style="animation-delay:.48s">
+      <h2>Departments</h2>
+      <div class="ring">
+        <svg viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="15.915" stroke="#ffffff14"/>
+          <circle class="v" cx="20" cy="20" r="15.915" stroke="#2dd4bf" stroke-dasharray="40 60"/>
+          <circle class="v" cx="20" cy="20" r="15.915" stroke="#a3e635" stroke-dasharray="26 74" stroke-dashoffset="-42"/>
+          <circle class="v" cx="20" cy="20" r="15.915" stroke="#fbbf24" stroke-dasharray="16 84" stroke-dashoffset="-70"/>
+          <circle class="v" cx="20" cy="20" r="15.915" stroke="#fb7185" stroke-dasharray="10 90" stroke-dashoffset="-88"/>
+        </svg>
+        <div><span class="num">248</span><span class="sub" style="margin:0">people</span></div>
+      </div>
+      <div class="key" style="--c:var(--teal)">Engineering<b>42%</b></div>
+      <div class="key" style="--c:var(--lime)">Operations<b>28%</b></div>
+      <div class="key" style="--c:var(--amber)">Sales<b>18%</b></div>
+      <div class="key" style="--c:var(--rose)">HR &amp; Finance<b>12%</b></div>
+    </section>
+
+    <section class="tile glass w2" style="animation-delay:.56s">
+      <h2>Quick actions</h2>
+      <div class="quick"><button data-toast="Add employee">+ Employee</button><button data-toast="Mark attendance">Attendance</button><button data-toast="Apply leave">Apply leave</button><button data-toast="Run payroll">Payroll</button></div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const slider = document.getElementById('slider');
+function slide(){
+  const b = document.querySelector('#nav .on');
+  slider.style.left = b.offsetLeft + 'px';
+  slider.style.width = b.offsetWidth + 'px';
+}
+slide();
+addEventListener('resize', slide);
+
+let timer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(timer);
+  timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.closest('#nav')) {
+    document.querySelector('#nav .on').classList.remove('on');
+    b.classList.add('on');
+    slide();
+  }
+  if (b.dataset.toast) toast(b.dataset.toast + ' clicked');
+  if (b.dataset.do) {
+    const row = b.closest('.req');
+    toast(`${row.querySelector('.info').firstChild.textContent}: ${b.dataset.do}`);
+    row.classList.add('gone');
+    setTimeout(() => {
+      row.remove();
+      document.getElementById('done').hidden = !!document.querySelector('.req');
+    }, 350);
+  }
+});
+
+if (!reduce) {
+  document.querySelectorAll('.tile').forEach(t => {
+    t.addEventListener('animationend', () => t.style.animation = 'none', {once:true});
+    t.addEventListener('pointermove', e => {
+      const r = t.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      t.style.setProperty('--mx', x * 100 + '%');
+      t.style.setProperty('--my', y * 100 + '%');
+      t.style.setProperty('--rx', (0.5 - y) * 4 + 'deg');
+      t.style.setProperty('--ry', (x - 0.5) * 4 + 'deg');
+    });
+    t.addEventListener('pointerleave', () => { t.style.removeProperty('--rx'); t.style.removeProperty('--ry'); });
+  });
+  document.querySelectorAll('[data-n]').forEach(el => {
+    const end = +el.dataset.n, start = performance.now();
+    (function tick(now){
+      const p = Math.min(Math.max((now - start) / 1300, 0), 1);
+      el.textContent = Math.round(end * (1 - (1 - p) ** 3));
+      if (p < 1) requestAnimationFrame(tick);
+    })(start);
+  });
+}
+</script>
+</body>
+</html>

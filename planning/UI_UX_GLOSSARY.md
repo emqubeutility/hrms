@@ -133,6 +133,8 @@ If you can point at a screen and say "this is a master–detail view with a tree
 
 ## 9. Current Project UI Rules and Palette
 
+> **Out of date.** The current rules are in `planning/UI_UX_GUIDE.md`. This section is kept as history.
+
 Register: **(current)** = what the Next.js frontend uses today. **(proposed)** = design choices for new screens that are not yet in the code.
 
 Sources: `frontend/tailwind.config.js` (default Tailwind theme, no custom colors), `frontend/styles/globals.css` (`bg-gray-50`, `text-gray-900` on `body`), `frontend/components/Layout.tsx` (sidebar and header), `frontend/pages/index.tsx` (dashboard cards and hero).

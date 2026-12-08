@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRMS — Fields and modals</title>
+<style>
+:root{--p:#703d57;--p2:#402a2c;--ink:#241715;--s1:#957186;--s3:#d9b8c4;--t1:#faf5f7;--t2:#f3e8ed;--muted:#7d686f;--line:#eadfe4;--bg:#f8f4f5;--red:#c0364c;--green:#0f9d76;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+main{max-width:1080px;margin:0 auto;padding:24px;display:grid;gap:16px}
+h1{font-size:22px}h2{font-size:15px}p,small{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 6px 22px #402a2c0a;display:grid;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;align-items:start}
+.f{display:grid;gap:5px;min-width:0}
+.f>label,.f>.lb{font-size:12.5px;font-weight:600}
+.req::after{content:" *";color:var(--red)}
+.opt{font-weight:400;color:var(--muted)}
+.f small{font-size:12px}
+.in{width:100%;height:42px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;transition:border-color .2s,box-shadow .2s}
+textarea.in{height:auto;padding:10px 12px;resize:vertical}
+.in:hover{border-color:var(--s3)}
+.in:focus,.in:focus-within,.in.open{outline:0;border-color:var(--p);box-shadow:0 0 0 3px #703d5722}
+.in:disabled,.in[readonly]{background:var(--t1);color:var(--muted);border-style:dashed}
+.bad .in{border-color:var(--red)}.bad small{color:var(--red)}
+.good .in{border-color:var(--green)}.good small{color:var(--green)}
+.group{display:flex;align-items:center;padding:0;overflow:hidden}
+.group input{border:0;outline:0;flex:1;min-width:0;height:100%;padding:0 12px;background:none}
+.group span,.group button{padding:0 12px;color:var(--muted);white-space:nowrap;align-self:stretch;display:grid;place-items:center;background:var(--t1);font-size:12.5px}
+.group button{color:var(--p);font-weight:700}
+/* dropdown */
+.dd{position:relative}
+.trig{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}
+.trig::after{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);rotate:45deg;translate:0 -2px;flex:none;transition:rotate .25s}
+.trig.open::after{rotate:225deg;translate:0 2px}
+.ph0{color:#a8969d}
+.menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;box-shadow:0 16px 34px #402a2c22;animation:pop .2s var(--ease)}
+.menu input{height:36px;margin-bottom:4px}
+.menu button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;padding:8px 10px;border-radius:9px}
+.menu button:hover{background:var(--t1)}
+.menu [aria-selected=true]{background:var(--t2);color:var(--p);font-weight:700}
+.menu [aria-selected=true]::after{content:"✓"}
+.chips{display:flex;flex-wrap:wrap;gap:6px;height:auto;min-height:42px;padding:6px;align-items:center}
+.chip{background:var(--t2);color:var(--p);border-radius:8px;padding:3px 4px 3px 10px;font-weight:600;font-size:12.5px;display:flex;gap:4px;align-items:center}
+.chip button{color:inherit;padding:0 4px}
+/* calendar */
+.cal{width:260px;right:auto;padding:10px}
+.cal header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px}
+.cal header button{width:30px;justify-content:center}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.days i{font-style:normal;font-size:11px;color:var(--muted);padding:4px 0}
+.days button{justify-content:center;padding:6px 0}
+.days .we{color:var(--s1)}
+.days button[aria-selected=true]{background:var(--p);color:#fff}.days button[aria-selected=true]::after{content:none}
+/* choices */
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.check{display:flex;gap:9px;align-items:center;cursor:pointer}
+.check input:not(.sw){width:18px;height:18px;accent-color:var(--p)}
+.seg{display:inline-flex;background:var(--t1);border:1px solid var(--line);border-radius:12px;padding:3px;justify-self:start;flex-wrap:wrap}
+.seg label{cursor:pointer}.seg input{position:absolute;opacity:0}
+.seg span{display:block;padding:6px 16px;border-radius:9px;color:var(--muted);font-weight:600;transition:.25s var(--ease)}
+.seg input:checked+span{background:var(--p);color:#fff}
+.seg input:focus-visible+span{outline:2px solid var(--p)}
+.sw{appearance:none;width:42px;height:24px;border-radius:99px;background:#dcd2d6;position:relative;cursor:pointer;transition:.25s;flex:none}
+.sw::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.25s var(--ease)}
+.sw:checked{background:var(--p)}.sw:checked::after{left:21px}
+.drop{border:1.5px dashed var(--s3);border-radius:14px;padding:18px;text-align:center;background:var(--t1);cursor:pointer;transition:.25s}
+.drop:hover{border-color:var(--p);background:var(--t2)}.drop b{color:var(--p)}
+.file{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.ext{width:36px;height:36px;border-radius:10px;background:var(--t2);color:var(--p);font-size:10px;font-weight:800;display:grid;place-items:center;flex:none}
+.file div{flex:1;min-width:0}.file small{display:block}
+/* buttons */
+.btn{border-radius:12px;padding:10px 18px;font-weight:600;border:1px solid transparent;transition:.25s var(--ease)}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 8px 16px #402a2c1f}
+.btn.pri{background:var(--p);color:#fff}.btn.sec{border-color:var(--s3);color:var(--p);background:#fff}
+.btn.txt{color:var(--p)}.btn.txt:hover{background:var(--t2);box-shadow:none}
+.btn.dan{background:var(--red);color:#fff}.btn.ok{background:var(--green);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.spin::before{content:"";display:inline-block;width:12px;height:12px;border:2px solid #fff6;border-top-color:#fff;border-radius:50%;margin-right:8px;vertical-align:-1px;animation:turn .7s linear infinite}
+/* modal */
+dialog{margin:auto;border:0;border-radius:22px;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 32px);padding:0;overflow:hidden;color:var(--ink);box-shadow:0 30px 70px #241715aa}
+dialog[open]{display:flex;flex-direction:column;animation:pop .3s var(--ease)}
+dialog::backdrop{background:#24171566;backdrop-filter:blur(4px)}
+dialog.sm{width:min(420px,calc(100vw - 24px))}dialog.lg{width:min(760px,calc(100vw - 24px))}
+dialog.drawer{margin:0 0 0 auto;height:100vh;max-height:100vh;border-radius:22px 0 0 22px;width:min(460px,100vw)}
+dialog.drawer[open]{animation:slide .35s var(--ease)}
+.mh{display:flex;justify-content:space-between;gap:12px;padding:16px 22px;background:var(--t1);border-bottom:1px solid var(--line)}
+.mh h2{font-size:17px}.x{width:32px;height:32px;border-radius:10px;color:var(--muted);flex:none}.x:hover{background:var(--t2);color:var(--p)}
+.mb{padding:20px 22px;overflow:auto;display:grid;gap:14px;flex:1;align-content:start}
+.mf{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line)}
+.confirm{text-align:center;padding:26px 24px 8px;display:grid;gap:8px;justify-items:center}
+.badge{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;font-size:24px;font-weight:800;background:#fbe9ec;color:var(--red)}
+.badge.ok{background:#e4f5f0;color:var(--green)}
+.confirm+.mf{border:0;justify-content:center;padding-bottom:22px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:var(--t1);border-radius:14px;padding:14px}
+.facts small{display:block;font-size:11.5px}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--p2);color:#fff;border-radius:14px;padding:12px 18px;box-shadow:0 14px 30px #24171544;opacity:0;translate:0 12px;transition:.3s var(--ease);pointer-events:none;z-index:9}
+.toast.on{opacity:1;translate:0}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@keyframes slide{from{transform:translateX(100%)}}
+@keyframes turn{to{rotate:360deg}}
+@media(max-width:600px){main{padding:12px}.facts{grid-template-columns:1fr}.mf .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+
+/* accordion */
+.acc{border:1px solid var(--line);border-radius:16px;overflow:hidden;transition:border-color .25s,box-shadow .25s}
+.acc.open{border-color:var(--s3);box-shadow:0 10px 26px #402a2c12}
+.acc>h3>button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;font-size:14px;transition:background .25s}
+.acc>h3>button:hover,.acc.open>h3>button{background:var(--t1)}
+.num{width:32px;height:32px;flex:none;border-radius:10px;display:grid;place-items:center;font-size:12px;font-weight:800;background:var(--t2);color:var(--p);transition:.3s var(--ease)}
+.acc.open .num{background:var(--p);color:#fff}
+.ttl{flex:1;min-width:0}.ttl small{display:block;font-weight:400;font-size:12px}
+.tag{font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap;background:#e4f5f0;color:#0b7a5b}
+.tag.warn{background:#fdf0dd;color:#8f5b0a}.tag.none{background:#eee9eb;color:#6f6569}
+.chev{width:8px;height:8px;flex:none;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);rotate:45deg;transition:rotate .3s var(--ease)}
+.acc.open .chev{rotate:225deg}
+.panel{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .35s var(--ease),visibility .35s}
+.acc.open .panel{grid-template-rows:1fr;visibility:visible}
+.panel>div{overflow:hidden;min-height:0}
+.body{padding:18px 16px 16px;border-top:1px solid var(--line);display:grid;gap:16px}
+.body .row{justify-content:flex-end}
+@media(max-width:600px){.tag{display:none}}
+
+/* tabs */
+main,.card{grid-template-columns:minmax(0,1fr)}
+.sub{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.tabs{display:flex;gap:4px;overflow-x:auto;position:relative;scrollbar-width:none}
+.tabs button{white-space:nowrap;padding:9px 16px;font-weight:600;color:var(--muted);transition:color .25s,background .25s}
+.tabs button:hover{color:var(--p)}
+.tabs button[aria-selected=true]{color:var(--p)}
+.count{display:inline-block;min-width:20px;margin-left:7px;padding:0 6px;border-radius:99px;background:var(--t2);color:var(--p);font-size:11px;font-weight:700}
+/* underline: the main style for page sections */
+.tabs.line{border-bottom:1px solid var(--line)}
+.tabs.line button::after{content:"";display:block;height:3px;border-radius:3px 3px 0 0;background:var(--p);margin:7px -4px -9px;transform:scaleX(0);transition:transform .3s var(--ease)}
+.tabs.line button[aria-selected=true]::after{transform:scaleX(1)}
+/* pills: switching a view inside a card */
+.tabs.pill{background:var(--t1);border:1px solid var(--line);border-radius:14px;padding:4px;justify-self:start;max-width:100%}
+.tabs.pill button{border-radius:10px;padding:7px 16px}
+.tabs.pill button[aria-selected=true]{background:var(--p);color:#fff;box-shadow:0 6px 14px #703d5733}
+.tabs.pill [aria-selected=true] .count{background:#ffffff33;color:#fff}
+/* side: long forms such as the employee profile */
+.side{display:grid;grid-template-columns:190px minmax(0,1fr);gap:18px}
+.tabs.vert{flex-direction:column;align-content:start;justify-content:start;border-right:1px solid var(--line);padding-right:12px}
+.tabs.vert button{text-align:left;border-radius:11px}
+.tabs.vert button[aria-selected=true]{background:var(--t2)}
+.pane{animation:pop .3s var(--ease);display:grid;gap:14px;align-content:start}
+.pane[hidden]{display:none}
+@media(max-width:600px){.side{grid-template-columns:minmax(0,1fr)}.tabs.vert{flex-direction:row;border:0;padding:0}}
+
+/*
+  Floating-label fields
+  From Uiverse.io by alexruix - https://uiverse.io/alexruix/slippery-snail-18
+  MIT License, Copyright (c) alexruix (Alex Ruiz)
+  Adapted: scoped to .f, light background, theme colour instead of blue, extended to dropdowns and grouped fields.
+*/
+.f:has(>.in,>.dd){position:relative;padding-top:7px;gap:4px}
+.f:has(>.in,>.dd)>label,.f:has(>.in,>.dd)>.lb{position:absolute;left:12px;top:7px;z-index:1;padding:0 .35em;font-size:1rem;font-weight:400;line-height:1.3;white-space:nowrap;color:var(--p);background:#fff;pointer-events:none;transform-origin:left center;transform:translateY(-50%) scale(.8);transition:150ms cubic-bezier(.4,0,.2,1)}
+.f>.in,.f>.dd>.in{height:52px;border:1.5px solid #9e9e9e;border-radius:1rem;padding-inline:1rem;font-size:1rem;background:#fff;transition:border 150ms cubic-bezier(.4,0,.2,1)}
+.f>textarea.in{height:auto;padding:1rem}
+.f>.in:focus,.f>.in:focus-within,.f>.dd>.in:focus,.f>.dd>.in.open,
+.f>.in:not(:placeholder-shown):is(input,textarea),.f>.dd>input.in:not(:placeholder-shown),.f>.dd>.trig:not(:has(.ph0)){outline:0;box-shadow:none;border-color:var(--p)}
+.f>.group{padding:0 4px;overflow:visible;min-width:0}.f>.group input{width:0}.f>.group input{padding-inline:12px}.f>.group>span,.f>.group>button{background:none;align-self:center}
+.f>.chips{height:auto;min-height:52px;padding:9px}
+/* empty and not focused: the label rests inside the field */
+.f:has(>input.in:placeholder-shown:not(:focus))>label,
+.f:has(>textarea.in:placeholder-shown:not(:focus))>label,
+.f:has(>.dd>input.in:placeholder-shown:not(:focus))>label,
+.f:has(>.dd>.trig:not(.open) .ph0)>.lb{color:var(--muted);transform:translateY(calc(26px - 50%)) scale(1)}
+/* hints would sit under the resting label, so they show once the field is active */
+.f>.in::placeholder,.f>.dd>.in::placeholder{color:transparent;transition:color 150ms}
+.f>.in:focus::placeholder,.f>.dd>.in:focus::placeholder{color:#a8969d}
+.f>.dd>.trig:not(.open) .ph0{color:transparent}
+.f>.in:disabled,.f>.in[readonly]{border:1.5px dashed #bdb2b6;background:#fff;color:var(--muted)}
+.f>.dd>#d1.in[readonly]{border-style:solid;color:inherit;cursor:pointer}
+.f:has(>.in:disabled,>.in[readonly])>label{color:var(--muted)}
+.f.bad>.in.in{border-color:var(--red)}.f.bad>label.req,.f.bad>label{color:var(--red)}
+.f.good>.in.in{border-color:var(--green)}.f.good>label{color:var(--green)}
+.f>small{padding-left:6px}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Fields and modals</h1><p>One style for every form in HRMS. Click the dropdowns, date field and modal buttons.</p></header>
+
+  <section class="card">
+    <h2>Text fields and states</h2>
+    <div class="grid">
+      <div class="f"><label class="req" for="a1">First name</label><input class="in" id="a1" placeholder="Enter first name"></div>
+      <div class="f"><label for="a2">Email <span class="opt">(optional)</span></label><input class="in" id="a2" type="email" placeholder="name@company.com"><small>Used for password reset links.</small></div>
+      <div class="f good"><label for="a3">Username</label><input class="in" placeholder=" " id="a3" value="ed-681"><small>Username is available.</small></div>
+      <div class="f bad"><label class="req" for="a4">Last name</label><input class="in" placeholder=" " id="a4" aria-invalid="true"><small>Enter the last name.</small></div>
+      <div class="f"><label for="a5">Employee code</label><input class="in" placeholder=" " id="a5" value="Generated on save" readonly></div>
+      <div class="f"><label for="a6">Branch</label><input class="in" placeholder=" " id="a6" value="Dubai Head Office" disabled><small>Set by your access.</small></div>
+      <div class="f"><label for="a7">Basic salary</label><div class="in group"><span>AED</span><input id="a7" type="number" placeholder="0.00"></div></div>
+      <div class="f"><label for="a8">Password</label><div class="in group"><input id="a8" type="password" value="sample"><button type="button" id="peek">Show</button></div></div>
+      <div class="f"><label for="a9">Mobile</label><div class="in group"><span>+971</span><input id="a9" type="tel" placeholder="50 000 0000"></div></div>
+    </div>
+    <div class="f"><label for="b1">Reason</label><textarea class="in" id="b1" rows="3" maxlength="250" placeholder="Why do you need this leave?"></textarea><small id="len">0 / 250</small></div>
+  </section>
+
+  <section class="card">
+    <h2>Dropdowns, dates and time</h2>
+    <div class="grid">
+      <div class="f"><span class="lb req">Gender</span><div class="dd" data-select><button type="button" class="in trig" aria-haspopup="listbox"><span class="ph0">Select</span></button><div class="menu" role="listbox" hidden><button type="button" role="option">Male</button><button type="button" role="option">Female</button></div></div></div>
+      <div class="f"><span class="lb">Reporting manager</span><div class="dd" data-select><button type="button" class="in trig" aria-haspopup="listbox"><span class="ph0">Search employees</span></button><div class="menu" role="listbox" hidden><input class="in" type="search" placeholder="Type a name..." aria-label="Search options"><button type="button" role="option">Sanjay Menon</button><button type="button" role="option">Meera Iyer</button><button type="button" role="option">Imran Sheikh</button></div></div><small>Shows a search box for long lists.</small></div>
+      <div class="f"><span class="lb">Languages known</span><div class="in chips"><span class="chip">English <button type="button" aria-label="Remove English">×</button></span><span class="chip">Hindi <button type="button" aria-label="Remove Hindi">×</button></span><span class="chip">Arabic <button type="button" aria-label="Remove Arabic">×</button></span></div><small>Choose all that apply.</small></div>
+      <div class="f"><label for="d1">Date of birth</label><div class="dd" data-date><input class="in" id="d1" placeholder="dd/mm/yyyy" readonly style="border-style:solid;background:#fff;color:inherit"><div class="menu cal" hidden><header><button type="button" aria-label="Previous month">‹</button>December 2026<button type="button" aria-label="Next month">›</button></header><div class="days" id="days"></div></div></div></div>
+      <div class="f"><span class="lb">Leave period</span><div class="in group"><input type="text" value="14/12/2026" aria-label="From"><span>to</span><input type="text" value="18/12/2026" aria-label="To"></div><small>5 days</small></div>
+      <div class="f"><label for="t1">Shift start</label><input class="in" id="t1" type="time" value="09:00"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Choices and uploads</h2>
+    <div class="grid">
+      <div class="f"><span class="lb">Duration</span><div class="seg"><label><input type="radio" name="dur" checked><span>Full day</span></label><label><input type="radio" name="dur"><span>First half</span></label><label><input type="radio" name="dur"><span>Second half</span></label></div></div>
+      <div class="f"><span class="lb">Options</span><label class="check"><input type="checkbox" checked> Same as present address</label><label class="check"><input type="checkbox"> Send a welcome email</label></div>
+      <div class="f"><span class="lb">Access</span><label class="check"><input type="checkbox" class="sw" role="switch" checked> Login enabled</label><label class="check"><input type="checkbox" class="sw" role="switch"> Site access</label></div>
+    </div>
+    <div class="grid">
+      <label class="drop"><b>Choose a file</b> or drop it here<br><small>PDF, JPG or PNG, up to 5 MB</small><input type="file" hidden></label>
+      <div class="f"><div class="file"><span class="ext">PDF</span><div>passport.pdf<small>420 KB · Uploaded</small></div><button type="button" class="btn txt">View</button><button type="button" class="x" aria-label="Remove file">✕</button></div><div class="file"><span class="ext">JPG</span><div>visa-page.jpg<small>1.2 MB · Uploaded</small></div><button type="button" class="btn txt">View</button><button type="button" class="x" aria-label="Remove file">✕</button></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Tabs</h2>
+    <span class="sub">Page sections</span>
+    <div><div class="tabs line" role="tablist" aria-label="Profile sections"><button type="button" role="tab" id="lt0" aria-controls="lp0" aria-selected="true" tabindex="0">Overview</button><button type="button" role="tab" id="lt1" aria-controls="lp1" aria-selected="false" tabindex="-1">Documents<span class="count">4</span></button><button type="button" role="tab" id="lt2" aria-controls="lp2" aria-selected="false" tabindex="-1">Dependants<span class="count">2</span></button><button type="button" role="tab" id="lt3" aria-controls="lp3" aria-selected="false" tabindex="-1">History</button></div></div><div class="pane" role="tabpanel" id="lp0" aria-labelledby="lt0"><div class="grid"><div class="f"><label for="tb1">First name</label><input class="in" placeholder=" " id="tb1" value="Binu"></div><div class="f"><label for="tb2">Last name</label><input class="in" placeholder=" " id="tb2" value="Thapa"></div><div class="f"><label for="tb3">Designation</label><input class="in" placeholder=" " id="tb3" value="Packer"></div></div></div><div class="pane" role="tabpanel" id="lp1" aria-labelledby="lt1" hidden><p>Passport, visa, labour card and Emirates ID.</p></div><div class="pane" role="tabpanel" id="lp2" aria-labelledby="lt2" hidden><p>Spouse and one child.</p></div><div class="pane" role="tabpanel" id="lp3" aria-labelledby="lt3" hidden><p>Changes made to this profile.</p></div>
+    <span class="sub">Views inside a card</span>
+    <div class="tabs pill" role="tablist" aria-label="Request status"><button type="button" role="tab" id="qt0" aria-controls="qp0" aria-selected="true" tabindex="0">Pending<span class="count">3</span></button><button type="button" role="tab" id="qt1" aria-controls="qp1" aria-selected="false" tabindex="-1">Approved</button><button type="button" role="tab" id="qt2" aria-controls="qp2" aria-selected="false" tabindex="-1">Rejected</button></div><div class="pane" role="tabpanel" id="qp0" aria-labelledby="qt0"><p>Three requests are waiting for approval.</p></div><div class="pane" role="tabpanel" id="qp1" aria-labelledby="qt1" hidden><p>Approved requests appear here.</p></div><div class="pane" role="tabpanel" id="qp2" aria-labelledby="qt2" hidden><p>Rejected requests appear here.</p></div>
+    <span class="sub">Long forms</span>
+    <div class="side"><div class="tabs vert" role="tablist" aria-label="Employee form" aria-orientation="vertical"><button type="button" role="tab" id="vt0" aria-controls="vp0" aria-selected="true" tabindex="0">Personal</button><button type="button" role="tab" id="vt1" aria-controls="vp1" aria-selected="false" tabindex="-1">Employment</button><button type="button" role="tab" id="vt2" aria-controls="vp2" aria-selected="false" tabindex="-1">Bank</button></div><div><div class="pane" role="tabpanel" id="vp0" aria-labelledby="vt0"><div class="grid"><div class="f"><label for="tv1">Date of birth</label><input class="in" placeholder=" " id="tv1" value="12/04/1994"></div><div class="f"><label for="tv2">Nationality</label><input class="in" placeholder=" " id="tv2" value="Nepali"></div></div></div><div class="pane" role="tabpanel" id="vp1" aria-labelledby="vt1" hidden><div class="grid"><div class="f"><label for="tv3">Joining date</label><input class="in" placeholder=" " id="tv3" value="18/09/2023"></div><div class="f"><label for="tv4">Employee type</label><input class="in" placeholder=" " id="tv4" value="On Contract"></div></div></div><div class="pane" role="tabpanel" id="vp2" aria-labelledby="vt2" hidden><div class="grid"><div class="f"><label for="tv5">Bank name</label><input class="in" placeholder=" " id="tv5" value=""></div><div class="f"><label for="tv6">IBAN</label><input class="in" placeholder=" " id="tv6" value=""></div></div></div></div></div>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><h2>Accordion</h2><button type="button" class="btn txt" id="allacc">Expand all</button></div>
+    <div id="accs" style="display:grid;gap:10px">
+      <div class="acc open">
+        <h3><button type="button" aria-expanded="true" aria-controls="acc1"><span class="num">1</span><span class="ttl">Personal details<small>Name, date of birth, nationality</small></span><span class="tag ">Complete</span><span class="chev"></span></button></h3>
+        <div class="panel" id="acc1"><div><div class="body"><div class="grid"><div class="f"><label for="p1">First name</label><input class="in" placeholder=" " id="p1" type="text" value="Binu"></div><div class="f"><label for="p2">Last name</label><input class="in" placeholder=" " id="p2" type="text" value="Thapa"></div><div class="f"><label for="p3">Nationality</label><input class="in" placeholder=" " id="p3" type="text" value="Nepali"></div></div><div class="row"><button type="button" class="btn sec">Cancel</button><button type="button" class="btn pri" data-toast="Personal details saved">Save</button></div></div></div></div>
+      </div>
+      <div class="acc">
+        <h3><button type="button" aria-expanded="false" aria-controls="acc2"><span class="num">2</span><span class="ttl">Contact<small>Mobile, email, emergency contact</small></span><span class="tag warn">2 missing</span><span class="chev"></span></button></h3>
+        <div class="panel" id="acc2"><div><div class="body"><div class="grid"><div class="f"><label for="p4">Personal mobile</label><input class="in" placeholder=" " id="p4" type="tel" value=""></div><div class="f"><label for="p5">Personal email</label><input class="in" placeholder=" " id="p5" type="email" value=""></div><div class="f"><label for="p6">Emergency contact</label><input class="in" placeholder=" " id="p6" type="text" value=""></div></div><div class="row"><button type="button" class="btn sec">Cancel</button><button type="button" class="btn pri" data-toast="Contact saved">Save</button></div></div></div></div>
+      </div>
+      <div class="acc">
+        <h3><button type="button" aria-expanded="false" aria-controls="acc3"><span class="num">3</span><span class="ttl">Bank and statutory<small>Account, IBAN, labour card</small></span><span class="tag none">Not started</span><span class="chev"></span></button></h3>
+        <div class="panel" id="acc3"><div><div class="body"><div class="grid"><div class="f"><label for="p7">Bank name</label><input class="in" placeholder=" " id="p7" type="text" value=""></div><div class="f"><label for="p8">IBAN</label><input class="in" placeholder=" " id="p8" type="text" value=""></div><div class="f"><label for="p9">Labour card number</label><input class="in" placeholder=" " id="p9" type="text" value=""></div></div><div class="row"><button type="button" class="btn sec">Cancel</button><button type="button" class="btn pri" data-toast="Bank and statutory saved">Save</button></div></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Buttons</h2>
+    <div class="row"><button type="button" class="btn pri">Save</button><button type="button" class="btn sec">Cancel</button><button type="button" class="btn txt">Reset</button><button type="button" class="btn ok">Approve</button><button type="button" class="btn dan">Deactivate</button><button type="button" class="btn pri spin" disabled>Saving</button><button type="button" class="btn pri" disabled>Disabled</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Modals</h2>
+    <div class="row">
+      <button type="button" class="btn sec" data-open="m-form">Form modal</button>
+      <button type="button" class="btn sec" data-open="m-large">Large form</button>
+      <button type="button" class="btn sec" data-open="m-approve">Approve request</button>
+      <button type="button" class="btn sec" data-open="m-confirm">Confirm action</button>
+      <button type="button" class="btn sec" data-open="m-done">Success</button>
+      <button type="button" class="btn sec" data-open="m-drawer">Side drawer</button>
+    </div>
+  </section>
+  <small>Sample data.</small>
+</main>
+
+<dialog id="m-form" class="sm" aria-labelledby="h-form">
+  <div class="mh"><div><h2 id="h-form">Create user</h2><small>Give an employee a login.</small></div><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mb">
+    <div class="f"><label for="u1">Username</label><input class="in" placeholder=" " id="u1"></div>
+    <div class="f"><label for="u2">Email <span class="opt">(optional)</span></label><input class="in" placeholder=" " id="u2" type="email"><small>Leave empty to use the profile email.</small></div>
+    <div class="f"><label for="u3">Password <span class="opt">(optional)</span></label><input class="in" id="u3" type="password" placeholder="Leave empty to generate one"></div>
+    <div class="f"><label for="u4">User type</label><select class="in" id="u4"><option>Select user type</option><option>Executive</option><option>Manager</option></select></div>
+  </div>
+  <div class="mf"><button type="button" class="btn sec" data-close>Cancel</button><button type="button" class="btn pri" data-save="User created">Create</button></div>
+</dialog>
+
+<dialog id="m-large" class="lg" aria-labelledby="h-large">
+  <div class="mh"><div><h2 id="h-large">Create document</h2><small>Fields marked * are required.</small></div><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mb">
+    <div class="grid">
+      <div class="f"><label class="req" for="l1">Document type</label><select class="in" id="l1"><option>Passport</option><option>Visa</option></select></div>
+      <div class="f"><label class="req" for="l2">Document number</label><input class="in" placeholder=" " id="l2"></div>
+      <div class="f"><label for="l3">Issue date</label><input class="in" id="l3" placeholder="dd/mm/yyyy"></div>
+      <div class="f"><label for="l4">Expiry date</label><input class="in" id="l4" placeholder="dd/mm/yyyy"></div>
+    </div>
+    <label class="drop"><b>Choose a file</b> or drop it here<br><small>PDF, JPG or PNG, up to 5 MB</small><input type="file" hidden></label>
+    <div class="f"><label for="l5">Notes</label><textarea class="in" placeholder=" " id="l5" rows="3"></textarea></div>
+  </div>
+  <div class="mf"><button type="button" class="btn sec" data-close>Cancel</button><button type="button" class="btn pri" data-save="Document saved">Save document</button></div>
+</dialog>
+
+<dialog id="m-approve" aria-labelledby="h-app">
+  <div class="mh"><div><h2 id="h-app">Leave request</h2><small>Binu Thapa · EA-317</small></div><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mb">
+    <div class="facts"><div><small>Leave type</small><b>Annual leave</b></div><div><small>Days</small><b>5</b></div><div><small>From</small><b>14 Dec 2026</b></div><div><small>To</small><b>18 Dec 2026</b></div></div>
+    <div class="f"><label for="n1">Comment <span class="opt">(needed to reject)</span></label><textarea class="in" placeholder=" " id="n1" rows="3"></textarea></div>
+  </div>
+  <div class="mf"><button type="button" class="btn sec" data-save="Request rejected">Reject</button><button type="button" class="btn ok" data-save="Request approved">Approve</button></div>
+</dialog>
+
+<dialog id="m-confirm" class="sm" aria-labelledby="h-con">
+  <div class="confirm"><span class="badge">!</span><h2 id="h-con">Deactivate this user?</h2><p>Binu Thapa will not be able to sign in. You can activate the user again later.</p></div>
+  <div class="mf"><button type="button" class="btn sec" data-close autofocus>Keep active</button><button type="button" class="btn dan" data-save="User deactivated">Deactivate</button></div>
+</dialog>
+
+<dialog id="m-done" class="sm" aria-labelledby="h-done">
+  <div class="confirm"><span class="badge ok">✓</span><h2 id="h-done">Employee created</h2><p>Employee code EA-321 was generated.</p></div>
+  <div class="mf"><button type="button" class="btn sec" data-close>Close</button><button type="button" class="btn pri" data-close>View profile</button></div>
+</dialog>
+
+<dialog id="m-drawer" class="drawer" aria-labelledby="h-dr">
+  <div class="mh"><div><h2 id="h-dr">New shift</h2><small>For long forms beside a list.</small></div><button type="button" class="x" data-close aria-label="Close">✕</button></div>
+  <div class="mb">
+    <div class="f"><label class="req" for="s1">Shift name</label><input class="in" placeholder=" " id="s1"></div>
+    <div class="grid"><div class="f"><label for="s2">Start</label><input class="in" id="s2" type="time" value="09:00"></div><div class="f"><label for="s3">End</label><input class="in" id="s3" type="time" value="18:00"></div></div>
+    <div class="f"><label for="s4">Grace period</label><div class="in group"><input id="s4" type="number" value="10"><span>minutes</span></div></div>
+    <label class="check"><input type="checkbox" class="sw" role="switch" checked> Active</label>
+  </div>
+  <div class="mf"><button type="button" class="btn sec" data-close>Cancel</button><button type="button" class="btn pri" data-save="Shift saved">Save shift</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (s) => document.querySelector(s), all = (s) => document.querySelectorAll(s);
+$('#days').innerHTML = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => `<i>${d}</i>`).join('') + '<i></i>' + Array.from({ length: 31 }, (_, i) => `<button type="button" class="${(i + 1) % 7 === 5 || (i + 1) % 7 === 6 ? 'we' : ''}" data-day="${i + 1}">${i + 1}</button>`).join('');
+const closeMenus = (keep) => all('.dd').forEach((d) => { if (d !== keep) { d.querySelector('.menu').hidden = true; d.firstElementChild.classList.remove('open'); } });
+let timer;
+const toast = (text) => { const t = $('#toast'); t.textContent = text; t.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'), 2200); };
+document.addEventListener('click', (e) => {
+  const dd = e.target.closest('.dd'), opt = e.target.closest('[role=option]'), day = e.target.closest('[data-day]');
+  closeMenus(dd);
+  if (dd) {
+    const menu = dd.querySelector('.menu');
+    if (e.target.closest('.dd > :first-child')) { menu.hidden = !menu.hidden; dd.firstElementChild.classList.toggle('open', !menu.hidden); }
+    if (opt) { menu.querySelectorAll('[role=option]').forEach((o) => o.setAttribute('aria-selected', o === opt)); const label = dd.querySelector('.trig span'); label.textContent = opt.textContent; label.className = ''; closeMenus(); }
+    if (day) { $('#d1').value = `${day.dataset.day.padStart(2, '0')}/12/2026`; menu.querySelectorAll('[data-day]').forEach((d) => d.setAttribute('aria-selected', d === day)); closeMenus(); }
+  }
+  const open = e.target.closest('[data-open]'), close = e.target.closest('[data-close]'), save = e.target.closest('[data-save]'), chip = e.target.closest('.chip button');
+  if (open) document.getElementById(open.dataset.open).showModal();
+  if (close || save) e.target.closest('dialog').close();
+  if (save) toast(save.dataset.save);
+  if (chip) chip.parentElement.remove();
+  if (e.target.tagName === 'DIALOG') e.target.close(); // click outside
+});
+document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus());
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'b1') $('#len').textContent = `${e.target.value.length} / 250`;
+  if (e.target.closest('.menu')) e.target.parentElement.querySelectorAll('[role=option]').forEach((o) => (o.style.display = o.textContent.toLowerCase().includes(e.target.value.toLowerCase()) ? '' : 'none'));
+});
+$('#peek').addEventListener('click', (e) => { const i = $('#a8'); i.type = i.type === 'password' ? 'text' : 'password'; e.target.textContent = i.type === 'password' ? 'Show' : 'Hide'; });
+
+const setOpen = (acc, open) => { acc.classList.toggle('open', open); acc.querySelector('h3 button').setAttribute('aria-expanded', open); };
+const allLabel = () => ($('#allacc').textContent = document.querySelector('.acc:not(.open)') ? 'Expand all' : 'Collapse all');
+$('#accs').addEventListener('click', (e) => {
+  const head = e.target.closest('h3 button'), save = e.target.closest('[data-toast]');
+  if (save) toast(save.dataset.toast);
+  if (!head) return;
+  const acc = head.closest('.acc'), open = !acc.classList.contains('open');
+  all('.acc').forEach((other) => setOpen(other, other === acc && open)); // one at a time
+  allLabel();
+});
+$('#allacc').addEventListener('click', () => { const open = !!document.querySelector('.acc:not(.open)'); all('.acc').forEach((a) => setOpen(a, open)); allLabel(); });
+
+const pickTab = (tab) => tab.parentElement.querySelectorAll('[role=tab]').forEach((t) => {
+  const on = t === tab;
+  t.setAttribute('aria-selected', on);
+  t.tabIndex = on ? 0 : -1;
+  document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+});
+all('[role=tablist]').forEach((list) => {
+  list.addEventListener('click', (e) => { const t = e.target.closest('[role=tab]'); if (t) pickTab(t); });
+  list.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const tabs = [...list.children], next = tabs[(tabs.indexOf(e.target) + step + tabs.length) % tabs.length];
+    next.focus();
+    pickTab(next);
+  });
+});
+</script>
+</body>
+</html>

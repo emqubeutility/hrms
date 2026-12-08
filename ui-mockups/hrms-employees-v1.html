@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRMS — Employees</title>
+<style>
+:root{--p:#703d57;--p2:#402a2c;--ink:#241715;--s1:#957186;--s3:#d9b8c4;--t1:#faf5f7;--t2:#f3e8ed;--muted:#7d686f;--line:#efe5e9;--bg:#f8f4f5;--green:#0f9d76;--amber:#c27c0e;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.app{display:grid;grid-template-columns:76px minmax(0,1fr);min-height:100vh}
+nav{background:#fff;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0}
+nav span{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--s1)}
+nav .on,nav .mark{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:800}
+main{padding:24px;min-width:0;max-width:1500px;width:100%;margin:0 auto;display:grid;gap:16px;align-content:start}
+.split{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:22px}
+small,.muted{color:var(--muted)}
+.btn{border-radius:12px;padding:9px 16px;font-weight:600;border:1px solid var(--s3);background:#fff;color:var(--p);transition:.25s var(--ease)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px #703d5722}
+.btn.solid{background:var(--p);border-color:var(--p);color:#fff}
+
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat{text-align:left;background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px 18px;transition:.3s var(--ease);position:relative;overflow:hidden}
+.stat:hover{transform:translateY(-3px);box-shadow:0 14px 28px #703d571c}
+.stat b{display:block;font-size:30px;line-height:1.2}
+.stat[aria-pressed=true]{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;border-color:transparent}
+.stat[aria-pressed=true] small{color:var(--s3)}
+
+.panel{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 6px 22px #402a2c0a;overflow:hidden}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:14px}
+.tools input,.tools select{border:1px solid var(--line);background:var(--t1);border-radius:12px;padding:9px 12px}
+.tools input{flex:1;min-width:200px}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px}
+.seg button{padding:5px 14px;border-radius:9px;color:var(--muted);font-weight:600}
+.seg button[aria-pressed=true]{background:#fff;color:var(--p);box-shadow:0 2px 8px #0000001a}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 14px 12px}
+.chip{background:var(--t2);color:var(--p);border-radius:99px;padding:4px 12px;font-weight:600;font-size:12px}
+
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);padding:10px 16px;border-block:1px solid var(--line);background:var(--t1);white-space:nowrap}
+th button{text-transform:inherit;letter-spacing:inherit;color:inherit;font-weight:700}
+td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer;transition:background .2s;animation:rise .4s var(--ease) backwards}
+tbody tr:hover{background:var(--t1)}
+tbody tr:hover .go{opacity:1;transform:none}
+.who{display:flex;align-items:center;gap:12px}
+.who b,.who small,td>b,td>small{display:block}
+.av{width:40px;height:40px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--s1),var(--p));position:relative}
+.av::after{content:"";position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;border:2px solid #fff;background:var(--today,#c9c0c3)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;color:var(--c,var(--p));background:color-mix(in srgb,var(--c,var(--p)) 12%,#fff);white-space:nowrap}
+.go{opacity:0;transform:translateX(-6px);transition:.25s var(--ease);color:var(--p);font-weight:700;display:inline-block}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:14px;border-top:1px solid var(--line)}
+.card{border:1px solid var(--line);border-radius:18px;text-align:center;padding:0 14px 14px;overflow:hidden;cursor:pointer;transition:.3s var(--ease);animation:rise .4s var(--ease) backwards}
+.card:hover{transform:translateY(-5px);box-shadow:0 18px 30px #703d5722;border-color:var(--s3)}
+.card .band{height:46px;margin:0 -14px;background:linear-gradient(135deg,var(--p),var(--p2))}
+.card .av{width:56px;height:56px;border-radius:18px;margin:-28px auto 8px;border:3px solid #fff;font-size:15px}
+.card b,.card small{display:block}
+.card .split{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;text-align:left;font-size:12px}
+.foot{padding:12px 16px}
+.pages button{min-width:32px;height:32px;border-radius:10px;color:var(--muted)}
+.pages button.on{background:var(--p);color:#fff;font-weight:700}
+.empty{padding:40px;text-align:center;border-top:1px solid var(--line)}
+
+.shade{position:fixed;inset:0;background:#241715a6;opacity:0;pointer-events:none;transition:.3s}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:#fff;transform:translateX(105%);transition:transform .35s var(--ease);overflow-y:auto;visibility:hidden}
+.open .shade{opacity:1;pointer-events:auto}
+.open .drawer{transform:none;visibility:visible}
+.top{padding:22px;color:#fff;background:linear-gradient(135deg,var(--p2),var(--p));text-align:center}
+.top .av{width:72px;height:72px;border-radius:24px;margin:0 auto 10px;font-size:20px;border:3px solid #fff5}
+.top small{color:var(--s3);display:block}
+.top .close{float:right;color:#fff;font-size:22px;line-height:1}
+.info{padding:16px 22px;display:grid;gap:2px}
+.line{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;border-radius:10px}
+.line:nth-child(odd){background:var(--t1)}
+.line span{color:var(--muted)}
+.line b{text-align:right;overflow-wrap:anywhere}
+.acts{display:flex;gap:10px;padding:0 22px 22px}.acts .btn{flex:1}
+[hidden]{display:none!important}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.app{grid-template-columns:minmax(0,1fr)}nav{display:none}main{padding:12px}.tools select{flex:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Main"><span class="mark">H</span><span>⌂</span><span class="on">☰</span></nav>
+  <main>
+    <div class="split">
+      <div><h1>Employees</h1><small>Find a person, check their day and open the profile.</small></div>
+      <button type="button" class="btn solid">+ Add employee</button>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <section class="panel">
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search by name, code or email" aria-label="Search employees">
+        <select id="dept" aria-label="Department"><option value="">All departments</option></select>
+        <select id="branch" aria-label="Branch"><option value="">All branches</option></select>
+        <select id="status" aria-label="Status"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+        <div class="seg"><button type="button" data-view="table" aria-pressed="true">Table</button><button type="button" data-view="cards" aria-pressed="false">Cards</button></div>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="scroll" id="table">
+        <table>
+          <thead><tr><th><button type="button" data-sort="name">Employee ↕</button></th><th>Role</th><th>Branch</th><th><button type="button" data-sort="joined">Joined ↕</button></th><th>Today</th><th>Status</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="cards" id="cards" hidden></div>
+      <div class="empty muted" id="empty" hidden>No employees match these filters.</div>
+      <div class="split foot"><small id="count"></small><div class="pages"><button type="button" class="on">1</button></div></div>
+    </section>
+    <small>Sample data. Click a row for a quick view.</small>
+  </main>
+</div>
+
+<div id="peek">
+  <div class="shade"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Employee quick view"></aside>
+</div>
+
+<script>
+const T = { Present: '#0f9d76', Late: '#c27c0e', 'On leave': '#3b6fb6', 'Not in': '#8d8286' };
+// name, code, role, department, branch, joined, today, status, document expiring
+const people = [
+  ['Aisha Khan','EA-142','Senior HR Executive','HR','Dubai','2023-12-14','Present','Active',1],
+  ['Rahul Mehta','EA-101','HR Manager','HR','Dubai','2019-03-02','Present','Active',0],
+  ['Sara Thomas','EA-155','HR Executive','HR','Abu Dhabi','2024-06-10','On leave','Active',0],
+  ['Omar Ali','ED-204','PRO','Administration','Dubai','2021-09-19','Late','Active',1],
+  ['Neha Pillai','EA-180','Recruiter','HR','India','2026-12-01','Present','Active',0],
+  ['Binu Sunar','ED-317','Packer','Operations','Dubai','2023-09-18','Present','Active',0],
+  ['Sujay Nair','EA-116','Operations Manager','Operations','Dubai','2017-07-29','Not in','Active',0],
+  ['Abdul Samad','ED-714','Carpenter','Operations','Abu Dhabi','2026-04-25','Present','Active',1],
+  ['Priya Nair','ED-402','Accountant','Finance','India','2022-01-17','Present','Active',0],
+  ['John Mathew','ED-233','Driver','Operations','Dubai','2020-11-08','Not in','Inactive',0],
+].map(([name, code, role, dept, branch, joined, today, status, doc]) => ({ name, code, role, dept, branch, joined, today, status, doc, email: name.toLowerCase().replace(' ', '.') + '@example.com' }));
+
+const $ = (id) => document.getElementById(id);
+const initials = (n) => n.split(' ').map((w) => w[0]).join('');
+const date = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const quick = [
+  ['all', 'All employees', 'in your branches', () => true],
+  ['leave', 'On leave today', 'approved leave', (p) => p.today === 'On leave'],
+  ['new', 'New joiners', 'joined in the last 30 days', (p) => (new Date('2026-12-09') - new Date(p.joined)) / 864e5 <= 30],
+  ['doc', 'Documents expiring', 'within 90 days', (p) => p.doc],
+];
+let pick = 'all', sort = 'name', dir = 1, view = 'table';
+
+for (const [id, key] of [['dept', 'dept'], ['branch', 'branch']])
+  $(id).insertAdjacentHTML('beforeend', [...new Set(people.map((p) => p[key]))].sort().map((v) => `<option>${v}</option>`).join(''));
+
+function draw() {
+  const q = $('q').value.trim().toLowerCase();
+  const list = people.filter(quick.find((x) => x[0] === pick)[3])
+    .filter((p) => (!q || (p.name + p.code + p.email).toLowerCase().includes(q)) && (!$('dept').value || p.dept === $('dept').value) && (!$('branch').value || p.branch === $('branch').value) && (!$('status').value || p.status === $('status').value))
+    .sort((a, b) => a[sort].localeCompare(b[sort]) * dir);
+  $('stats').innerHTML = quick.map(([id, label, hint, test]) => `<button type="button" class="stat" data-pick="${id}" aria-pressed="${id === pick}"><small>${label}</small><b>${people.filter(test).length}</b><small>${hint}</small></button>`).join('');
+  const av = (p) => `<span class="av" style="--today:${T[p.today]}">${initials(p.name)}</span>`;
+  const status = (p) => `<span class="pill" style="--c:${p.status === 'Active' ? 'var(--green)' : '#8d8286'}">${p.status}</span>`;
+  $('rows').innerHTML = list.map((p, i) => `<tr tabindex="0" data-code="${p.code}" style="animation-delay:${i * 30}ms"><td><div class="who">${av(p)}<div><b>${p.name}</b><small>${p.code} · ${p.email}</small></div></div></td><td><b>${p.role}</b><small>${p.dept}</small></td><td>${p.branch}</td><td>${date(p.joined)}</td><td><span class="pill" style="--c:${T[p.today]}">${p.today}</span></td><td>${status(p)}${p.doc ? ' <span class="pill" style="--c:var(--amber)">Document due</span>' : ''}</td><td><span class="go">View →</span></td></tr>`).join('');
+  $('cards').innerHTML = list.map((p, i) => `<div class="card" tabindex="0" data-code="${p.code}" style="animation-delay:${i * 30}ms"><div class="band"></div>${av(p)}<b>${p.name}</b><small>${p.role}</small><div style="margin-top:8px"><span class="pill" style="--c:${T[p.today]}">${p.today}</span></div><div class="split"><div><small>Code</small><b>${p.code}</b></div><div><small>Branch</small><b>${p.branch}</b></div></div></div>`).join('');
+  $('table').hidden = view !== 'table' || !list.length;
+  $('cards').hidden = view !== 'cards' || !list.length;
+  $('empty').hidden = !!list.length;
+  $('count').textContent = `Showing ${list.length} of ${people.length}`;
+  const on = ['dept', 'branch', 'status'].map($).filter((s) => s.value).map((s) => s.value);
+  $('chips').innerHTML = on.length || q || pick !== 'all' ? [...on, ...(q ? [`“${q.replace(/[<>&]/g, '')}”`] : [])].map((v) => `<span class="chip">${v}</span>`).join('') + '<button type="button" class="chip" data-clear>Clear all ×</button>' : '';
+}
+
+function open(code) {
+  const p = people.find((x) => x.code === code);
+  const d = document.querySelector('.drawer');
+  d.innerHTML = `<div class="top"><button type="button" class="close" aria-label="Close">×</button><span class="av" style="--today:${T[p.today]}">${initials(p.name)}</span><h1>${p.name}</h1><small>${p.role} · ${p.code}</small></div><div class="info">${[['Today', p.today], ['Department', p.dept], ['Branch', p.branch], ['Joined', date(p.joined)], ['Email', p.email], ['Status', p.status]].map(([a, b]) => `<div class="line"><span>${a}</span><b>${b}</b></div>`).join('')}</div><div class="acts"><button type="button" class="btn">Email</button><button type="button" class="btn solid">Open full profile</button></div>`;
+  $('peek').className = 'open';
+  setTimeout(() => d.querySelector('.close').focus(), 50);
+}
+const close = () => ($('peek').className = '');
+
+document.addEventListener('click', (e) => {
+  const t = (s) => e.target.closest(s);
+  if (t('[data-pick]')) pick = t('[data-pick]').dataset.pick;
+  else if (t('[data-view]')) { view = t('[data-view]').dataset.view; document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.view === view)); }
+  else if (t('[data-sort]')) { const k = t('[data-sort]').dataset.sort; dir = sort === k ? -dir : 1; sort = k; }
+  else if (t('[data-clear]')) { pick = 'all'; ['q', 'dept', 'branch', 'status'].forEach((i) => ($(i).value = '')); }
+  else if (t('[data-code]')) return open(t('[data-code]').dataset.code);
+  else if (t('.close') || t('.shade')) return close();
+  else return;
+  draw();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') close();
+  if (e.key === 'Enter' && e.target.dataset.code) open(e.target.dataset.code);
+});
+$('q').addEventListener('input', draw);
+['dept', 'branch', 'status'].forEach((i) => $(i).addEventListener('change', draw));
+draw();
+</script>
+</body>
+</html>

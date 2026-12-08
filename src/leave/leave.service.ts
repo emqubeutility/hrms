@@ -467,7 +467,7 @@ export class LeaveService {
 
   /* ------------------------------------------------------------------ reading */
 
-  private include = { leaveType: { select: { id: true, code: true, name: true, isPaid: true } }, employee: { select: { employeeCode: true, profile: { select: { name: true, lastName: true } } } }, attachments: { orderBy: { id: 'asc' as const }, include: { file: { select: { id: true, originalName: true, isActive: true } } } } } as const;
+  private include = { leaveType: { select: { id: true, code: true, name: true, isPaid: true } }, employee: { select: { employeeCode: true, profile: { select: { name: true, lastName: true } }, profileSections: { where: { sectionKey: 'organization' }, select: { data: true } } } }, attachments: { orderBy: { id: 'asc' as const }, include: { file: { select: { id: true, originalName: true, isActive: true } } } } } as const;
 
   private present(a: Prisma.LeaveApplicationGetPayload<{ include: LeaveService['include'] }>) {
     return {
@@ -476,6 +476,7 @@ export class LeaveService {
       employeeCode: a.employee.employeeCode,
       employeeName: [a.employee.profile.name, a.employee.profile.lastName].filter(Boolean).join(' '),
       leaveType: a.leaveType,
+      department: (a.employee.profileSections[0]?.data as { department?: string } | undefined)?.department || null,
       fromDate: toIsoDate(a.fromDate),
       toDate: toIsoDate(a.toDate),
       halfDayPart: a.halfDayPart,

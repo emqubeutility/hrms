@@ -113,6 +113,10 @@ Verify before use:
 - SQL Server → PostgreSQL specifics: no IDENTITY — use `GENERATED ALWAYS AS IDENTITY` or Prisma autoincrement; be careful with case-insensitive/collation semantics (use `citext` or explicit `lower()` unique indexes where legacy relied on case-insensitive matching); `GETUTCDATE()` == `now()`/`CURRENT_TIMESTAMP`.
 - Tests colocated or in `test/`; every bug fix rule obtained from discovery requires a regression test referencing the rule ID (`BR-UM-xx` etc. from `BUSINESS_RULES.md`).
 
+## 5.5 UI work
+
+Read `planning/UI_UX_GUIDE.md` before building or changing any screen, and update it (including its change log) in the same change when a UI pattern is added or altered.
+
 ## 6. Module boundaries
 
 | Module | NestJS module | Owns |

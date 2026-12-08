@@ -14,6 +14,20 @@ import {
 } from '../../lib/api';
 import Select from '../Select';
 
+/** Ready-made colour sets. Choosing one only fills the three colour fields; Save applies it. */
+const PALETTES = [
+  { name: 'Mauve', primaryColor: '#703d57', secondaryColor: '#402a2c', accentColor: '#d9b8c4' },
+  { name: 'Dark teal', primaryColor: '#104547', secondaryColor: '#4b5358', accentColor: '#af929d' },
+  { name: 'Coast', primaryColor: '#188fa7', secondaryColor: '#12687a', accentColor: '#e2dbbe' },
+  { name: 'Teal', primaryColor: '#0d9488', secondaryColor: '#0f766e', accentColor: '#f59e0b' },
+  { name: 'Deep teal', primaryColor: '#0f766e', secondaryColor: '#0891b2', accentColor: '#f59e0b' },
+  { name: 'Ocean', primaryColor: '#1d4ed8', secondaryColor: '#0ea5e9', accentColor: '#f97316' },
+  { name: 'Emerald', primaryColor: '#047857', secondaryColor: '#10b981', accentColor: '#f59e0b' },
+  { name: 'Plum', primaryColor: '#86198f', secondaryColor: '#c026d3', accentColor: '#f59e0b' },
+  { name: 'Slate', primaryColor: '#1e293b', secondaryColor: '#475569', accentColor: '#f97316' },
+  { name: 'Indigo', primaryColor: '#4f46e5', secondaryColor: '#7c3aed', accentColor: '#f97316' },
+];
+
 export default function BrandingPanel() {
   const { isAuthenticated, user } = useAuth();
   const { reload: reloadBranding } = useBranding();
@@ -166,6 +180,31 @@ export default function BrandingPanel() {
           Application name
           <input className={inputClass} value={form.appName} onChange={(e) => setForm((f) => ({ ...f, appName: e.target.value }))} />
         </label>
+        <fieldset>
+          <legend className="text-sm font-medium text-gray-700">Colour palettes</legend>
+          <p className="mt-0.5 text-xs text-gray-500">Pick one to fill the colours below, then Save.</p>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            {PALETTES.map(({ name, ...colors }) => {
+              const selected = (Object.keys(colors) as (keyof typeof colors)[]).every((k) => form[k].toLowerCase() === colors[k]);
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setForm((f) => ({ ...f, ...colors }))}
+                  className={`rounded-xl border p-2 text-left transition hover:-translate-y-0.5 hover:shadow-md motion-reduce:hover:translate-y-0 ${selected ? 'border-gray-900 ring-1 ring-gray-900' : 'border-gray-200'}`}
+                >
+                  <span className="flex h-7 overflow-hidden rounded-lg" aria-hidden="true">
+                    <span className="flex-[2]" style={{ background: colors.primaryColor }} />
+                    <span className="flex-1" style={{ background: colors.secondaryColor }} />
+                    <span className="flex-1" style={{ background: colors.accentColor }} />
+                  </span>
+                  <span className="mt-1.5 block text-xs font-medium text-gray-700">{name}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label className="block text-sm font-medium text-gray-700">
             Primary color

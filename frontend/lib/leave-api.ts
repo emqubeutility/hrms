@@ -96,6 +96,8 @@ export interface LeaveApplication {
   employeeId: number;
   employeeCode: string;
   employeeName: string;
+  /** From the Organization section; null when not set. */
+  department?: string | null;
   leaveType: { id: number; code: string; name: string; isPaid: boolean };
   fromDate: string;
   toDate: string;

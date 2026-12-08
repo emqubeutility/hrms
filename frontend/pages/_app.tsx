@@ -5,6 +5,9 @@ import { BrandingProvider } from '../lib/branding';
 import { BranchProvider, useBranch } from '../lib/branch';
 import { ToastProvider } from '../lib/toast';
 import '../styles/globals.css';
+import '../styles/theme.css';
+import '../styles/my-profile.css';
+import '../styles/employees.css';
 import '@pglejzer/datepicker-ui/index.css';
 import '../styles/date-picker.css';
 

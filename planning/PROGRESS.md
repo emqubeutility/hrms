@@ -174,3 +174,14 @@ Top items (full list in OPEN_QUESTIONS.md):
 
 ### 2026-11-18 — Legacy analysis documents removed
 - Removed `planning/discovery/`, `DATABASE_DISCOVERY.md`, `DATA_MIGRATION_PLAN.md`, `SYSTEM_OVERVIEW.md`, `MODULE_INVENTORY.md`, `BUSINESS_RULES.md`, `API_SPECIFICATION.md`, `OPEN_QUESTIONS.md` and `SECURITY_REVIEW.md`. Earlier entries in this file, `TASKS.md`, `DECISIONS.md` and `AGENTS.md` still mention them as history. Recover any of them with `git show 5f7df40:planning/<file>`.
+
+### 2026-12-09 — Home page redesign
+- New home page (HR / manager / employee views) with widgets in `frontend/components/dashboard/`, light sidebar and employee search in the header. New: `GET /dashboard/attendance-trend`, `GET /dashboard/insights`; leave rows now carry `department`.
+- Not built, no data source: payroll widget, company events and meetings, onboarding checklist. Approve/reject dialog not exercised (no pending requests in the local data).
+
+- 2026-12-09: Dashboard, sidebar and header restyled to the v10 mockup (frontend/styles/theme.css). Insights adds outToday, leaveBalance, expiringDocuments; attendance-trend accepts 180 days. Payroll and Open positions are placeholders (no backend).
+- 2026-12-09: My profile page rebuilt to the v2 mockup using existing APIs only. Career journey, awards, kudos, goals, training and assets are not stored, so not shown.
+- 2026-12-09: My profile now matches the v2 mockup, including highlights (see DECISIONS.md). ED-681 has local sample data (backups/sample-profile-ed681.cjs). No entry screens for highlights; no controller test yet.
+- 2026-12-09: My profile accepted by the user as done. Top bar is sticky and compact on scroll; employee search removed from it (GlobalSearch.tsx left unused).
+- 2026-12-09: Employees page matches ui-mockups/hrms-employees-v2.html. GET /employees sorts by every column and also returns department and employmentType. Sorting is done in the service over all matching rows. Backend needs a restart.
+- 2026-12-09: Field components created (frontend/components/Field.tsx), not applied to any page and not yet tried in the browser.
