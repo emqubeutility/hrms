@@ -131,3 +131,4 @@ Success and error toasts come automatically from `lib/api.ts` for changes; do no
 | 2026-12-09 | Added the detail-page pattern from My profile; recorded the top bar behaviour and removal of employee search. |
 | 2026-12-09 | Employee list rebuilt (listing pattern: one panel with toolbar, table and pager; every field sortable with empty values last; action column pinned right with a single divider, no shadow; cards below 860px). Styles in styles/employees.css, scoped under .el. |
 | 2026-12-09 | Added floating-label field components (components/Field.tsx), not yet used on any page. |
+| 2026-12-09 | Every dashboard figure card for HR and managers shows a smooth wave from real data; unchanged data is a level band. Pending Approvals history covers leave and corrections only. |

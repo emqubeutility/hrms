@@ -1,4 +1,4 @@
-import { attendanceTrend, nextAnniversary } from './dashboard-rules';
+import { attendanceTrend, nextAnniversary, pendingByDay } from './dashboard-rules';
 
 describe('nextAnniversary', () => {
   it('counts today as the next occurrence', () => {
@@ -30,5 +30,18 @@ describe('attendanceTrend', () => {
     );
     expect(points[0]).toEqual({ date: '2026-12-01', present: 2, absent: 1, onLeave: 1, late: 1, rate: 50 });
     expect(points[1].rate).toBeNull();
+  });
+});
+
+describe('pendingByDay', () => {
+  const at = (d: string) => new Date(`${d}T09:00:00Z`);
+
+  it('counts what was still waiting at the end of each day', () => {
+    const rows = [
+      { createdAt: at('2026-12-07'), decidedAt: null, open: true },
+      { createdAt: at('2026-12-07'), decidedAt: at('2026-12-09'), open: false },
+      { createdAt: at('2026-12-01'), decidedAt: null, open: false },
+    ];
+    expect(pendingByDay(rows, '2026-12-09', 4)).toEqual([0, 2, 2, 1]);
   });
 });

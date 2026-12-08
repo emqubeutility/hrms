@@ -120,7 +120,7 @@ export default function DashboardPage() {
                 <Kpi label="Total Employees" value={team.total.toLocaleString('en-US')} detail={joined === null ? 'Active employees' : joined > 0 ? `▲ ${joined} joined this month` : 'No new joiners this month'} icon="users" href="/employees" spark={months.map((m) => m.count)} />
                 <Kpi label="Present Today" value={team.present} detail={[expected <= 0 ? 'Everyone is off today' : rate === null ? '' : `${rate}% attendance`, team.late ? `${team.late} late` : '', hadYesterday ? versus(team.present, yesterday!.present) : ''].filter(Boolean).join(' · ')} icon="clock" href="/attendance/team" spark={(trend ?? []).map((p) => p.present)} />
                 <Kpi label="On Leave" value={team.onLeave} detail={hadYesterday ? versus(team.onLeave, yesterday!.onLeave) : 'Approved leave today'} icon="calendar" href="/leave/team" spark={(trend ?? []).map((p) => p.onLeave)} />
-                <Kpi label="Pending Approvals" value={waiting} detail={waiting ? `${team.leaveWaiting} leave · ${team.correctionsWaiting} corrections · ${team.attendanceToApprove} attendance` : 'You are all caught up'} icon="doc" href="/leave/team" />
+                <Kpi label="Pending Approvals" value={waiting} detail={waiting ? `${team.leaveWaiting} leave · ${team.correctionsWaiting} corrections · ${team.attendanceToApprove} attendance` : 'You are all caught up'} icon="doc" href="/leave/team" spark={team.pendingTrend ?? []} />
               </>
             ) : (
               <>

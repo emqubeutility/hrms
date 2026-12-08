@@ -18,6 +18,8 @@ export interface TeamToday {
   leaveWaiting: number;
   correctionsWaiting: number;
   attendanceToApprove: number;
+  /** Leave and correction requests waiting at the end of each of the last 7 days. */
+  pendingTrend?: number[];
   date: string;
 }
 export interface DashboardSummary {

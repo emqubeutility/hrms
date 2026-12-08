@@ -6,12 +6,18 @@ import { Avatar, Card, Empty, Icon, IconName, Pill, ago, shortDate } from './ui'
 
 /** A soft area line along the bottom of a figure card, drawn from real values only. */
 function Spark({ values }: { values: number[] }) {
-  const max = Math.max(...values, 0);
-  if (values.length < 2 || max === Math.min(...values)) return <div className="ph-spark" />;
-  const points = values.map((v, i) => `${(i / (values.length - 1)) * 200} ${46 - (v / max) * 36}`);
+  if (!values.length) return <div className="ph-spark" />;
+  const series = values.length === 1 ? [values[0], values[0]] : values;
+  const max = Math.max(...series);
+  const flat = max === Math.min(...series);
+  // Unchanging data is a level band: near the bottom for zero, part way up otherwise.
+  const y = (v: number) => (flat ? (v ? 30 : 42) : 42 - (v / (max || 1)) * 30);
+  const step = 200 / (series.length - 1);
+  // Level control points make a smooth curve that never goes above or below the real values.
+  const curve = series.slice(1).map((v, i) => `C${(i + 0.5) * step} ${y(series[i])} ${(i + 0.5) * step} ${y(v)} ${(i + 1) * step} ${y(v)}`);
   return (
     <svg className="ph-spark" viewBox="0 0 200 50" preserveAspectRatio="none" aria-hidden="true">
-      <path d={`M${points.join(' L')} V50 H0 Z`} />
+      <path d={`M0 ${y(series[0])} ${curve.join(' ')} V50 H0 Z`} />
     </svg>
   );
 }

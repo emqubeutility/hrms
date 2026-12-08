@@ -60,3 +60,14 @@ export function attendanceTrend(rows: TrendRow[], from: string, to: string): Tre
   }
   return [...points.values()];
 }
+
+/** A request as needed to tell whether it was still waiting on a past day. */
+export type Request = { createdAt: Date; decidedAt: Date | null; open: boolean };
+
+/** How many requests were waiting at the end of each of the last `days` days, oldest first. */
+export function pendingByDay(requests: Request[], todayStr: string, days = 7): number[] {
+  return Array.from({ length: days }, (_, i) => {
+    const end = Date.parse(`${todayStr}T23:59:59.999Z`) - (days - 1 - i) * 86_400_000;
+    return requests.filter((r) => r.createdAt.getTime() <= end && (r.open || (r.decidedAt !== null && r.decidedAt.getTime() > end))).length;
+  });
+}

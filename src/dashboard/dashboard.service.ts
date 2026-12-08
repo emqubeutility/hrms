@@ -6,7 +6,7 @@ import { HR_USER_TYPES } from '../common/guards/hr-write.guard';
 import { UserType } from '../common/constants/user-types';
 import { AttendanceService } from '../attendance/attendance.service';
 import { RosterService } from '../attendance-setup/roster.service';
-import { attendanceTrend, nextAnniversary } from './dashboard-rules';
+import { attendanceTrend, nextAnniversary, pendingByDay } from './dashboard-rules';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(new Date(`${s}T00:00:00Z`).getTime() + n * 86_400_000));
@@ -111,6 +111,13 @@ export class DashboardService {
 
   private async teamToday(scope: Prisma.EmployeeWhereInput, today: Date, todayStr: string) {
     const ids = (await this.prisma.employee.findMany({ where: scope, select: { id: true } })).map((e) => e.id);
+    const open = { in: ['PENDING' as const, 'MANAGER_APPROVED' as const] };
+    const recent = { gte: day(addDays(todayStr, -7)) };
+    const times = { createdAt: true, decidedAt: true, status: true };
+    const [leaveHistory, correctionHistory] = await Promise.all([
+      this.prisma.leaveApplication.findMany({ where: { employeeId: { in: ids }, OR: [{ status: open }, { decidedAt: recent }] }, select: times }),
+      this.prisma.attendanceRegularization.findMany({ where: { employeeId: { in: ids }, OR: [{ status: 'PENDING' }, { decidedAt: recent }] }, select: times }),
+    ]);
     const [att, leave, leavePending, correctionsPending, toApprove] = await Promise.all([
       this.prisma.attendance.findMany({ where: { employeeId: { in: ids }, date: today }, select: { employeeId: true, isPresent: true, statusCode: true, lateMinutes: true } }),
       this.prisma.leaveApplication.findMany({ where: { employeeId: { in: ids }, status: 'APPROVED', fromDate: { lte: today }, toDate: { gte: today } }, select: { employeeId: true } }),
@@ -146,6 +153,10 @@ export class DashboardService {
       leaveWaiting: leavePending,
       correctionsWaiting: correctionsPending,
       attendanceToApprove: toApprove,
+      pendingTrend: pendingByDay(
+        [...leaveHistory, ...correctionHistory].map((r) => ({ createdAt: r.createdAt, decidedAt: r.decidedAt, open: r.status === 'PENDING' || r.status === 'MANAGER_APPROVED' })),
+        todayStr,
+      ),
       date: todayStr,
     };
   }
