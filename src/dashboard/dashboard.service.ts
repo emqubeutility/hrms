@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CurrentUserPayload } from '../common/decorators/current-user.decorator';
 import { HR_USER_TYPES } from '../common/guards/hr-write.guard';
 import { UserType } from '../common/constants/user-types';
 import { AttendanceService } from '../attendance/attendance.service';
+import { RosterService } from '../attendance-setup/roster.service';
+import { attendanceTrend, nextAnniversary, pendingByDay } from './dashboard-rules';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (s: string, n: number) => iso(new Date(new Date(`${s}T00:00:00Z`).getTime() + n * 86_400_000));
@@ -26,6 +28,7 @@ export class DashboardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly attendance: AttendanceService,
+    private readonly roster: RosterService,
   ) {}
 
   private isHr(u: CurrentUserPayload) {
@@ -108,6 +111,13 @@ export class DashboardService {
 
   private async teamToday(scope: Prisma.EmployeeWhereInput, today: Date, todayStr: string) {
     const ids = (await this.prisma.employee.findMany({ where: scope, select: { id: true } })).map((e) => e.id);
+    const open = { in: ['PENDING' as const, 'MANAGER_APPROVED' as const] };
+    const recent = { gte: day(addDays(todayStr, -7)) };
+    const times = { createdAt: true, decidedAt: true, status: true };
+    const [leaveHistory, correctionHistory] = await Promise.all([
+      this.prisma.leaveApplication.findMany({ where: { employeeId: { in: ids }, OR: [{ status: open }, { decidedAt: recent }] }, select: times }),
+      this.prisma.attendanceRegularization.findMany({ where: { employeeId: { in: ids }, OR: [{ status: 'PENDING' }, { decidedAt: recent }] }, select: times }),
+    ]);
     const [att, leave, leavePending, correctionsPending, toApprove] = await Promise.all([
       this.prisma.attendance.findMany({ where: { employeeId: { in: ids }, date: today }, select: { employeeId: true, isPresent: true, statusCode: true, lateMinutes: true } }),
       this.prisma.leaveApplication.findMany({ where: { employeeId: { in: ids }, status: 'APPROVED', fromDate: { lte: today }, toDate: { gte: today } }, select: { employeeId: true } }),
@@ -143,6 +153,10 @@ export class DashboardService {
       leaveWaiting: leavePending,
       correctionsWaiting: correctionsPending,
       attendanceToApprove: toApprove,
+      pendingTrend: pendingByDay(
+        [...leaveHistory, ...correctionHistory].map((r) => ({ createdAt: r.createdAt, decidedAt: r.decidedAt, open: r.status === 'PENDING' || r.status === 'MANAGER_APPROVED' })),
+        todayStr,
+      ),
       date: todayStr,
     };
   }
@@ -155,6 +169,235 @@ export class DashboardService {
       this.prisma.document.count({ where: { ...base, expiryDate: { gte: today, lte: day(addDays(todayStr, 30)) } } }),
     ]);
     return { documentsExpired: expired, documentsExpiring: expiring };
+  }
+
+  /* ------------------------------------------------------------------ attendance trend */
+
+  /** Day-by-day attendance for the people the caller looks after, or for the caller alone. */
+  async trend(u: CurrentUserPayload, days: number, todayStr = iso(new Date())) {
+    if (![7, 30, 90, 180].includes(days)) throw new BadRequestException('days must be 7, 30, 90 or 180');
+    const me = await this.me(u);
+    const meId = me?.isActive ? me.id : null;
+    const scope = await this.scope(u, meId);
+    const from = addDays(todayStr, 1 - days);
+    if (!scope && meId === null) return { from, to: todayStr, points: attendanceTrend([], from, todayStr) };
+    const rows = await this.prisma.attendance.findMany({
+      where: { date: { gte: day(from), lte: day(todayStr) }, ...(scope ? { employee: scope } : { employeeId: meId as number }) },
+      select: { date: true, statusCode: true, isPresent: true, lateMinutes: true },
+    });
+    return { from, to: todayStr, points: attendanceTrend(rows.map((r) => ({ ...r, date: iso(r.date) })), from, todayStr) };
+  }
+
+  /* ------------------------------------------------------------------ insights */
+
+  /**
+   * The secondary widgets of the home page. Each part is null when the caller may not see it:
+   * exceptions and celebrations need people to look after, onboarding and activity are HR only.
+   */
+  async insights(u: CurrentUserPayload, todayStr = iso(new Date())) {
+    const me = await this.me(u);
+    const meId = me?.isActive ? me.id : null;
+    const scope = await this.scope(u, meId);
+    const hr = this.isHr(u);
+    const [exceptions, celebrations, holidays, onboarding, activity, outToday, leaveBalance, expiringDocuments, attendanceToday] = await Promise.all([
+      scope ? this.exceptions(scope, todayStr) : null,
+      scope ? this.celebrations(scope, todayStr) : null,
+      this.holidays(u, meId, todayStr),
+      hr && scope ? this.onboarding(scope, todayStr) : null,
+      hr ? this.activity(u) : null,
+      scope ? this.outToday(scope, todayStr) : null,
+      scope ? this.leaveBalance(scope, todayStr) : null,
+      hr ? this.expiringDocuments(u, todayStr) : null,
+      scope ? this.attendanceToday(scope, todayStr) : null,
+    ]);
+    return { exceptions, celebrations, holidays, onboarding, activity, outToday, leaveBalance, expiringDocuments, attendanceToday };
+  }
+
+  /** Each person's attendance today: those who came in first, earliest first, then the rest by name. */
+  private async attendanceToday(scope: Prisma.EmployeeWhereInput, todayStr: string) {
+    const people = await this.prisma.employee.findMany({
+      where: scope,
+      select: {
+        id: true,
+        profile: { select: { name: true, lastName: true } },
+        attendance: { where: { date: day(todayStr) }, select: { firstInAt: true, lastOutAt: true, lateMinutes: true, status: { select: { name: true } } } },
+      },
+    });
+    return people
+      .map((p) => {
+        const a = p.attendance[0];
+        return {
+          employeeId: p.id,
+          name: [p.profile.name, p.profile.lastName].filter(Boolean).join(' '),
+          status: a?.status.name ?? null,
+          firstInAt: a?.firstInAt?.toISOString() ?? null,
+          lastOutAt: a?.lastOutAt?.toISOString() ?? null,
+          lateMinutes: a?.lateMinutes ?? 0,
+        };
+      })
+      .sort((a, b) => (a.firstInAt ?? '~').localeCompare(b.firstInAt ?? '~') || a.name.localeCompare(b.name));
+  }
+
+  /** Who is on approved leave today. */
+  private async outToday(scope: Prisma.EmployeeWhereInput, todayStr: string) {
+    const rows = await this.prisma.leaveApplication.findMany({
+      where: { employee: scope, status: 'APPROVED', fromDate: { lte: day(todayStr) }, toDate: { gte: day(todayStr) } },
+      orderBy: { toDate: 'asc' },
+      select: {
+        id: true,
+        toDate: true,
+        leaveType: { select: { name: true } },
+        employee: { select: { profile: { select: { name: true, lastName: true } }, profileSections: { where: { sectionKey: 'organization' }, select: { data: true } } } },
+      },
+    });
+    return {
+      total: rows.length,
+      people: rows.slice(0, 4).map((r) => {
+        const dept = (r.employee.profileSections[0]?.data as { department?: unknown } | undefined)?.department;
+        return {
+          id: r.id,
+          name: [r.employee.profile.name, r.employee.profile.lastName].filter(Boolean).join(' '),
+          department: typeof dept === 'string' && dept ? dept : null,
+          type: r.leaveType.name,
+          until: iso(r.toDate),
+        };
+      }),
+    };
+  }
+
+  /** Average days left and days granted per employee who holds that leave type. */
+  private async leaveBalance(scope: Prisma.EmployeeWhereInput, todayStr: string) {
+    const credits = await this.prisma.leaveCredit.findMany({
+      where: { employee: scope, leaveType: { isActive: true, balanceTracking: true }, OR: [{ expiresOn: null }, { expiresOn: { gte: day(todayStr) } }] },
+      select: { employeeId: true, quantity: true, remaining: true, leaveType: { select: { name: true } } },
+    });
+    const byType = new Map<string, { granted: number; left: number; people: Set<number> }>();
+    for (const c of credits) {
+      const t = byType.get(c.leaveType.name) ?? { granted: 0, left: 0, people: new Set<number>() };
+      t.granted += num(c.quantity);
+      t.left += num(c.remaining);
+      t.people.add(c.employeeId);
+      byType.set(c.leaveType.name, t);
+    }
+    const average = (n: number, people: number) => Math.round((n / people) * 10) / 10;
+    return [...byType.entries()]
+      .map(([name, t]) => ({ name, left: average(t.left, t.people.size), granted: average(t.granted, t.people.size) }))
+      .sort((a, b) => b.granted - a.granted)
+      .slice(0, 4);
+  }
+
+  /** Documents expiring in the next 30 days, counted by document type. */
+  private async expiringDocuments(u: CurrentUserPayload, todayStr: string) {
+    const where: Prisma.DocumentWhereInput = { isActive: true, documentType: { hasExpiry: true }, expiryDate: { gte: day(todayStr), lte: day(addDays(todayStr, 30)) } };
+    if (u.activeBranchIds) where.profile = { employee: { branchId: { in: u.activeBranchIds } } };
+    const rows = await this.prisma.document.findMany({ where, select: { documentType: { select: { name: true } } } });
+    const byType = new Map<string, number>();
+    for (const r of rows) byType.set(r.documentType.name, (byType.get(r.documentType.name) ?? 0) + 1);
+    return [...byType.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 4);
+  }
+
+  /** Counts for the last seven days. "Missing check-out" leaves today out: the day is still running. */
+  private async exceptions(scope: Prisma.EmployeeWhereInput, todayStr: string) {
+    const from = addDays(todayStr, -6);
+    const yesterday = addDays(todayStr, -1);
+    const [late, missingOut, absent] = await Promise.all([
+      this.prisma.attendance.count({ where: { employee: scope, date: { gte: day(from), lte: day(todayStr) }, lateMinutes: { gt: 0 } } }),
+      this.prisma.attendance.count({ where: { employee: scope, date: { gte: day(from), lte: day(yesterday) }, firstInAt: { not: null }, lastOutAt: null } }),
+      this.prisma.attendance.count({ where: { employee: scope, date: { gte: day(from), lte: day(todayStr) }, statusCode: { in: ['ABSENT', 'NOT_FOUND_PRESENT'] } } }),
+    ]);
+    return { from, to: todayStr, late, missingOut, absent };
+  }
+
+  /** Birthdays and work anniversaries in the next 30 days. The birth year and age are never sent. */
+  private async celebrations(scope: Prisma.EmployeeWhereInput, todayStr: string) {
+    const people = await this.prisma.employee.findMany({
+      where: scope,
+      select: { id: true, dateOfJoining: true, profile: { select: { name: true, lastName: true } }, profileSections: { where: { sectionKey: 'personal' }, select: { data: true } } },
+    });
+    const out: { employeeId: number; name: string; kind: 'BIRTHDAY' | 'ANNIVERSARY'; date: string; inDays: number; years: number | null }[] = [];
+    for (const p of people) {
+      const name = [p.profile.name, p.profile.lastName].filter(Boolean).join(' ');
+      const dob = (p.profileSections[0]?.data as { dateOfBirth?: unknown } | undefined)?.dateOfBirth;
+      const birthday = typeof dob === 'string' ? nextAnniversary(dob, todayStr) : null;
+      if (birthday && birthday.inDays <= 30) out.push({ employeeId: p.id, name, kind: 'BIRTHDAY', date: birthday.date, inDays: birthday.inDays, years: null });
+      const joined = nextAnniversary(iso(p.dateOfJoining), todayStr);
+      if (joined && joined.inDays <= 30 && joined.years > 0) out.push({ employeeId: p.id, name, kind: 'ANNIVERSARY', date: joined.date, inDays: joined.inDays, years: joined.years });
+    }
+    return out.sort((a, b) => a.inDays - b.inDays || a.name.localeCompare(b.name)).slice(0, 8);
+  }
+
+  /** Upcoming holidays: HR sees the calendars of their branches, everyone else the ones that apply to them. */
+  private async holidays(u: CurrentUserPayload, meId: number | null, todayStr: string) {
+    if (this.isHr(u)) {
+      const rows = await this.prisma.holiday.findMany({
+        where: {
+          date: { gte: day(todayStr), lte: day(addDays(todayStr, 90)) },
+          calendar: { isActive: true, ...(u.activeBranchIds ? { OR: [{ branchId: null }, { branchId: { in: u.activeBranchIds } }] } : {}) },
+        },
+        orderBy: { date: 'asc' },
+        take: 30,
+        select: { date: true, name: true },
+      });
+      const unique = new Map(rows.map((h) => [`${iso(h.date)}|${h.name}`, { date: iso(h.date), name: h.name }]));
+      return [...unique.values()].slice(0, 5);
+    }
+    if (meId === null) return [];
+    try {
+      const { days } = await this.roster.resolveRange(meId, todayStr, addDays(todayStr, 61));
+      return days.flatMap((d) => (d.holiday ? [{ date: d.date, name: d.holiday.name }] : [])).slice(0, 5);
+    } catch {
+      return [];
+    }
+  }
+
+  private async onboarding(scope: Prisma.EmployeeWhereInput, todayStr: string) {
+    const joinedSince: Prisma.EmployeeWhereInput = { AND: [scope, { dateOfJoining: { gte: day(addDays(todayStr, -30)) } }] };
+    const [newJoiners, withoutDocuments, confirmationsDue] = await Promise.all([
+      this.prisma.employee.count({ where: joinedSince }),
+      this.prisma.employee.count({ where: { AND: [joinedSince, { profile: { documents: { none: { isActive: true } } } }] } }),
+      this.prisma.employee.count({ where: { AND: [scope, { dateOfConfirmation: { gte: day(todayStr), lte: day(addDays(todayStr, 30)) } }] } }),
+    ]);
+    return { newJoiners, withoutDocuments, confirmationsDue };
+  }
+
+  /** The latest HR changes from the audit log, limited to employees in the caller's branches. */
+  private async activity(u: CurrentUserPayload) {
+    const LABEL: Record<string, string> = {
+      EMPLOYEE_CREATED: 'Employee added',
+      'employee_profile.section_saved': 'Profile updated',
+      LEAVE_APPROVED: 'Leave approved',
+      LEAVE_MANAGER_APPROVED: 'Leave approved by manager',
+      LEAVE_REJECTED: 'Leave rejected',
+      ATTENDANCE_EDITED: 'Attendance updated',
+    };
+    const logs = await this.prisma.auditLog.findMany({ where: { action: { in: Object.keys(LABEL) } }, orderBy: { createdAt: 'desc' }, take: 60 });
+    const applicationIds = logs.filter((l) => l.entityType === 'LeaveApplication').map((l) => Number(l.entityId));
+    const applications = await this.prisma.leaveApplication.findMany({ where: { id: { in: applicationIds } }, select: { id: true, employeeId: true } });
+    const byApplication = new Map(applications.map((a) => [a.id, a.employeeId]));
+    const subject = (l: (typeof logs)[number]) => {
+      if (l.entityType === 'LeaveApplication') return byApplication.get(Number(l.entityId));
+      if (l.entityType === 'Attendance') return Number((l.metadata as { employeeId?: number } | null)?.employeeId) || undefined;
+      return Number(l.entityId) || undefined;
+    };
+    const ids = [...new Set(logs.map(subject).filter((i): i is number => !!i))];
+    const employees = await this.prisma.employee.findMany({
+      where: { id: { in: ids }, ...(u.activeBranchIds ? { branchId: { in: u.activeBranchIds } } : {}) },
+      select: { id: true, profile: { select: { name: true, lastName: true } } },
+    });
+    const names = new Map(employees.map((e) => [e.id, [e.profile.name, e.profile.lastName].filter(Boolean).join(' ')]));
+    const actors = await this.prisma.profile.findMany({
+      where: { id: { in: logs.map((l) => l.actorProfileId).filter((i): i is number => i !== null) } },
+      select: { id: true, name: true, lastName: true },
+    });
+    const actorNames = new Map(actors.map((a) => [a.id, [a.name, a.lastName].filter(Boolean).join(' ')]));
+    return logs
+      .flatMap((l) => {
+        const id = subject(l);
+        const name = id ? names.get(id) : undefined;
+        if (!name) return [];
+        return [{ id: String(l.id), action: l.action, label: LABEL[l.action], employeeName: name, actorName: l.actorProfileId ? actorNames.get(l.actorProfileId) ?? null : null, at: l.createdAt.toISOString() }];
+      })
+      .slice(0, 7);
   }
 
   /* ------------------------------------------------------------------ notifications */

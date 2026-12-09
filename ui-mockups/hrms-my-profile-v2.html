@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HRMS — My profile</title>
+<style>
+:root{--p:#703d57;--p2:#402a2c;--ink:#241715;--s1:#957186;--s3:#d9b8c4;--t1:#faf5f7;--t2:#f3e8ed;--muted:#7d686f;--line:#efe5e9;--bg:#f8f4f5;--gold:#b7791f;--green:#0f9d76;--amber:#c27c0e;--blue:#3b6fb6;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:76px minmax(0,1fr);min-height:100vh}
+aside{background:#fff;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:8px;padding:16px 0}
+aside a,.mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--s1);transition:.25s var(--ease)}
+aside a:hover{background:var(--t2);color:var(--p)}
+aside a.on,.mark{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-weight:800}
+.mark{margin-bottom:14px}
+main{padding:20px 24px 40px;min-width:0;max-width:1500px;width:100%;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 6px 22px #402a2c0a;animation:rise .6s var(--ease) backwards;transition:translate .3s var(--ease),box-shadow .3s}
+.card:hover{translate:0 -3px;box-shadow:0 20px 38px #703d571c}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c6{grid-column:span 6}.c5{grid-column:span 5}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:1/-1}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+h3{font-size:16px}
+.pill{display:inline-block;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:700;color:var(--c,var(--p));background:color-mix(in srgb,var(--c,var(--p)) 12%,#fff);white-space:nowrap}
+small,.muted{color:var(--muted)}
+
+/* hero */
+.hero{grid-column:1/-1;border-radius:28px;color:#fff;padding:28px;position:relative;overflow:hidden;background:radial-gradient(900px 300px at 85% -20%,#a8718c,transparent),linear-gradient(120deg,var(--p2),var(--p));display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:26px;align-items:center;animation:rise .6s var(--ease)}
+.hero::before,.hero::after{content:"";position:absolute;border:1px solid #ffffff22;border-radius:50%;width:340px;height:340px;right:-90px;top:-120px;animation:drift 9s ease-in-out infinite}
+.hero::after{width:220px;height:220px;right:150px;top:90px;animation-delay:-4s}
+.ring{width:132px;height:132px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f3c969 calc(var(--v)*1%),#ffffff2b 0);animation:pop .8s var(--ease)}
+.ring span{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:800;background:linear-gradient(135deg,var(--s3),#fff);color:var(--p)}
+.hero h1{font-size:28px;letter-spacing:-.5px}
+.hero p{color:#f3e8ed;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1px solid #ffffff33;background:#ffffff17;border-radius:99px;padding:5px 12px;font-size:12px;transition:.25s}
+.chip:hover{background:#ffffff30;transform:translateY(-2px)}
+.actions{display:grid;gap:10px;position:relative;z-index:1}
+.actions button{border-radius:14px;padding:11px 18px;font-weight:700;border:1px solid #ffffff45;color:#fff;transition:.25s var(--ease)}
+.actions button:first-child{background:#fff;color:var(--p)}
+.actions button:hover{transform:translateY(-3px);box-shadow:0 10px 22px #0000003d}
+
+.stat b{display:block;font-size:30px;line-height:1.2}
+.stat .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:var(--muted);font-weight:600}
+.ico{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--c,var(--p)) 12%,#fff);color:var(--c,var(--p));flex:none;transition:.3s var(--ease)}
+.card:hover>.top .ico{transform:rotate(-10deg) scale(1.12)}
+
+/* awards */
+.awards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.award{text-align:center;border:1px solid var(--line);border-radius:18px;padding:18px 10px 14px;position:relative;overflow:hidden;transition:.3s var(--ease)}
+.award:hover{transform:translateY(-6px);border-color:color-mix(in srgb,var(--c) 45%,#fff);box-shadow:0 14px 26px color-mix(in srgb,var(--c) 22%,transparent)}
+.award::after{content:"";position:absolute;top:0;bottom:0;width:36px;left:-60px;transform:skewX(-20deg);background:#ffffffb0}
+.award:hover::after{left:130%;transition:left .7s}
+.medal{width:58px;height:58px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 30% 30%,#fff,color-mix(in srgb,var(--c) 28%,#fff));border:3px solid color-mix(in srgb,var(--c) 45%,#fff)}
+.award b{display:block;font-size:13px}.award small{font-size:12px}
+
+/* career */
+.career{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(180px,1fr);overflow-x:auto;padding-bottom:4px}
+.step{position:relative;padding:34px 16px 0 0}
+.step::before{content:"";position:absolute;left:0;right:0;top:11px;height:3px;background:var(--s3)}
+.step:last-child::before{right:calc(100% - 12px)}
+.dot{position:absolute;left:0;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;border:5px solid var(--p);z-index:1}
+.step.now .dot{animation:pulse 2s infinite}
+.step>div{border-radius:14px;padding:10px 12px;transition:.25s var(--ease);margin-left:-12px}
+.step>div:hover{background:var(--t1);transform:translateY(-4px)}
+.step b{display:block}.step small{display:block;margin-bottom:8px}
+
+/* heat map */
+.heat{display:grid;grid-template-columns:repeat(15,1fr);gap:5px}
+.heat i{aspect-ratio:1;border-radius:6px;background:var(--c,#eee7e9);transition:transform .2s}
+.heat i:hover{transform:scale(1.35)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12px;color:var(--muted)}
+.legend em{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+
+.rings{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px}
+.donut{width:84px;height:84px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0);transition:.3s var(--ease)}
+.donut:hover{transform:scale(1.1)}
+.donut span{width:66px;height:66px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+
+.row{display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:13px;transition:.25s var(--ease)}
+.row:hover{background:var(--t1);transform:translateX(5px)}
+.row>div{min-width:0;flex:1}.row b,.row small{display:block}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--s1),var(--p));flex:none}
+.meter{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin:6px 0 12px}
+.meter i{display:block;height:100%;width:var(--w);border-radius:9px;background:linear-gradient(90deg,var(--p),var(--s1));animation:fill 1.1s var(--ease) .3s backwards}
+.split{display:flex;justify-content:space-between;gap:10px}
+
+/* document wallet */
+.wallet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.id{border-radius:18px;color:#fff;padding:16px;background:linear-gradient(135deg,var(--a),var(--b));position:relative;overflow:hidden;transition:.35s var(--ease)}
+.id:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:0 18px 30px #402a2c40}
+.id::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:#ffffff1c;right:-35px;bottom:-45px}
+.id code{display:block;font-size:19px;letter-spacing:2px;margin:18px 0 10px}
+.id .split{font-size:12px;align-items:center}
+.tag{background:#fff;color:var(--c);border-radius:99px;padding:2px 9px;font-weight:700}
+
+.tabs{display:flex;background:var(--bg);border-radius:12px;padding:4px;overflow-x:auto;max-width:100%}
+.tabs button{padding:6px 14px;border-radius:9px;color:var(--muted);font-weight:600;white-space:nowrap}
+.tabs button[aria-selected=true]{background:#fff;color:var(--p);box-shadow:0 2px 8px #0000001a}
+.bento{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));grid-auto-rows:minmax(104px,auto);gap:12px}
+.idcard,.feature{grid-row:span 2;border-radius:18px;color:#fff;background:radial-gradient(260px 160px at 100% 0,#b57d98,transparent),linear-gradient(145deg,var(--p),var(--p2));position:relative;overflow:hidden;transition:.35s var(--ease)}
+.idcard{padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.idcard:hover,.feature:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 18px 30px #402a2c45}
+.idcard::after{content:"";position:absolute;top:-20%;bottom:-20%;width:50px;left:-90px;transform:rotate(18deg);background:#ffffff1f;transition:left .8s}
+.idcard:hover::after{left:120%}
+.brand{font-size:10px;letter-spacing:2px;opacity:.75}
+.live{font-size:11px;background:#ffffff22;border-radius:99px;padding:2px 9px}
+.chipset{width:40px;height:30px;border-radius:7px;background:linear-gradient(135deg,#f6dd9b,#c99a3f)}
+.idcard strong{display:block;font-size:20px;line-height:1.25}.idcard strong+span{opacity:.8}
+.idcard .foot{border-top:1px solid #ffffff30;padding-top:10px}
+.idcard small,.feature small{color:#f0dde5}.idcard b{display:block}
+.tile{border-radius:18px;padding:14px 16px;background:var(--t1);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;transition:.3s var(--ease)}
+.tile:hover{background:#fff;border-color:var(--s3);transform:translateY(-4px);box-shadow:0 12px 24px #703d571f}
+.tile strong{font-size:18px;overflow-wrap:anywhere;line-height:1.3}
+.tile.feature{border:0;background:linear-gradient(145deg,var(--p),var(--p2));align-items:flex-start;padding:20px}
+.tile.feature strong{font-size:24px}
+.tile.accent{background:var(--t2);border-color:var(--s3)}
+.full{grid-column:1/-1}.wide{grid-column:span 3}.span2{grid-column:span 2}.span3{grid-column:span 3}
+.boss{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px}
+.boss .av{width:52px;height:52px;font-size:15px;box-shadow:0 0 0 4px var(--t2)}
+.boss>div{flex:1;min-width:0}.boss small{display:block}
+.boss button{border:1px solid var(--s3);border-radius:11px;padding:7px 14px;font-weight:600;color:var(--p);transition:.25s}
+.boss button:hover{background:var(--p);color:#fff}
+#work .wide:not(.boss){grid-column:span 3}
+.day{height:9px;border-radius:9px;background:var(--line);position:relative;margin-top:6px}
+.day i{position:absolute;left:37.5%;width:37.5%;top:0;bottom:0;border-radius:9px;background:linear-gradient(90deg,var(--s1),var(--p));animation:fill 1.1s var(--ease) .3s backwards}
+.ticks{font-size:10px;color:var(--muted)}
+.week{display:flex;gap:3px;margin-top:6px}
+.week i{flex:1;height:22px;border-radius:6px;display:grid;place-items:center;font-style:normal;font-size:10px;background:#fff;border:1px solid var(--line);color:var(--muted)}
+.week i.off{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}
+.path{display:flex;margin-top:8px}
+.path>div{flex:1;min-width:0;position:relative;padding-top:18px}
+.path>div::before{content:"";position:absolute;top:3px;left:0;width:10px;height:10px;border-radius:50%;background:var(--p)}
+.path>div:not(:last-child)::after{content:"";position:absolute;top:7px;left:16px;right:6px;border-top:2px dashed var(--s3)}
+.path b,.path small{display:block}
+@media(max-width:1200px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bento>*,#work .wide:not(.boss){grid-column:1/-1;grid-row:auto}}
+.tab-personal,.tab-contact,.tab-family,.tab-bank{display:grid;gap:12px}
+.tab-personal{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.passport{grid-row:span 2;border-radius:18px;padding:18px;color:#fff;background:linear-gradient(150deg,#4a2f45,var(--p2));display:flex;flex-direction:column;justify-content:space-between;gap:14px;overflow:hidden;transition:.35s var(--ease)}
+.passport:hover{transform:translateY(-4px);box-shadow:0 18px 30px #402a2c45}
+.pp-body{display:flex;gap:16px;align-items:center}
+.pp-photo{width:82px;height:100px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:28px;font-weight:800;color:var(--p);background:linear-gradient(160deg,#fff,var(--s3))}
+.passport dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-width:0}
+.passport dt{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--s3)}.passport dd{font-weight:700;letter-spacing:.5px}
+.passport code{font-size:11px;opacity:.55;white-space:nowrap;overflow:hidden;letter-spacing:2px}
+.birthday{flex-direction:row;align-items:center;justify-content:flex-start;gap:16px}.birthday .donut{margin:0;flex:none}.birthday small{display:block}.birthday strong{display:block;margin-bottom:6px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.center{align-items:center;text-align:center;gap:8px;padding:12px 6px}
+.drop{position:relative;isolation:isolate;width:40px;height:40px;color:#fff;font-weight:800;display:grid;place-items:center}
+.drop::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:#c92a2a}
+.rings2{display:flex;height:40px;align-items:center}.rings2 i{width:28px;height:28px;border-radius:50%;border:4px solid var(--p);margin-left:-9px}.rings2 i+i{border-color:#c99a3f}
+.flag{width:46px;height:30px;border-radius:5px;overflow:hidden;display:grid;margin:5px 0;border:1px solid var(--line)}.flag i:nth-child(1){background:#f3943a}.flag i:nth-child(2){background:#fff}.flag i:nth-child(3){background:#1f8a3b}
+
+.tab-contact{grid-template-columns:repeat(2,minmax(0,1fr))}
+.reach,.map,.sos{border-radius:18px;border:1px solid var(--line);padding:16px;position:relative;overflow:hidden;transition:.3s var(--ease);min-width:0}
+.reach:hover,.map:hover,.sos:hover{transform:translateY(-4px);box-shadow:0 14px 26px #703d5722}
+.reach{background:linear-gradient(160deg,var(--t2),#fff 70%)}
+.reach small{display:block}.reach strong{display:block;font-size:17px;overflow-wrap:anywhere}
+.bubble{position:absolute;right:12px;top:12px;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 14px #703d5726}
+.btns{display:flex;gap:8px;margin-top:12px}
+.btns button,.sos button{border-radius:10px;padding:6px 14px;font-weight:600;border:1px solid var(--s3);background:#fff;color:var(--p);transition:.25s}
+.btns button:first-child{background:var(--p);border-color:var(--p);color:#fff}
+.btns button:hover{transform:translateY(-2px)}
+.map{min-height:112px;display:flex;align-items:flex-end;background:linear-gradient(#ffffff00 20%,#fff 95%),repeating-linear-gradient(35deg,transparent 0 22px,#e4d6dc 22px 26px),repeating-linear-gradient(-55deg,transparent 0 34px,#e4d6dc 34px 37px),#f6eff2}
+.map strong,.map small{display:block}.map strong{font-size:17px}
+.pin{position:absolute;left:60%;top:22px;width:22px;height:22px;border-radius:50% 50% 50% 0;background:var(--p);transform:rotate(-45deg);animation:bounce 1.8s var(--ease) infinite}
+.pin::after{content:"";position:absolute;inset:7px;border-radius:50%;background:#fff}
+.sos{display:flex;align-items:center;gap:12px;background:#fff5f5;border-color:#f3c7c7}
+.sos>div{flex:1;min-width:0}.sos small,.sos strong{display:block}.sos strong{font-size:17px}
+.siren{width:44px;height:44px;flex:none;border-radius:50%;background:#c92a2a;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;animation:sos 2s infinite}
+.sos button{border-color:#e8a5a5;color:#a61e1e;white-space:nowrap}.sos button:hover{background:#c92a2a;color:#fff}
+
+.tab-family{justify-items:center;gap:0}
+.me{display:grid;justify-items:center}.me .av{width:50px;height:50px;box-shadow:0 0 0 4px var(--t2);margin-bottom:4px}
+.branch{width:50%;height:26px;border:2px solid var(--s3);border-bottom:0;border-radius:14px 14px 0 0;margin-top:12px;position:relative}
+.branch::before{content:"";position:absolute;left:50%;top:-12px;height:12px;border-left:2px solid var(--s3)}
+.kin{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.person{display:grid;justify-items:center;text-align:center;gap:5px;padding:14px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(var(--t1),#fff);transition:.3s var(--ease)}
+.person:hover{transform:translateY(-5px);box-shadow:0 14px 26px #703d5722;border-color:var(--s3)}
+.person .av{width:48px;height:48px}.person strong{font-size:16px}
+
+.tab-bank{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:stretch}
+.bankcard{border-radius:20px;color:#fff;padding:22px;min-height:224px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;background:radial-gradient(240px 180px at 110% 110%,#c99a3f88,transparent),radial-gradient(240px 180px at -10% -10%,#b57d98,transparent),linear-gradient(135deg,var(--p),#2c1b22);position:relative;overflow:hidden;transition:.4s var(--ease)}
+.bankcard:hover{transform:perspective(700px) rotateY(-7deg) rotateX(4deg) translateY(-4px);box-shadow:0 22px 36px #402a2c55}
+.bankcard code{font-size:22px;letter-spacing:2px;white-space:nowrap}.bankcard small{display:block;color:var(--s3);font-size:11px}.bankcard .split{align-items:center}
+.wave{opacity:.7;font-size:20px;letter-spacing:-2px}
+.line2{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:12px;transition:.2s}.line2:nth-child(odd){background:var(--t1)}.line2:hover{background:var(--t2)}.line2 span{color:var(--muted)}
+.secure{font-size:12px;color:var(--muted);margin-top:8px;padding:0 12px}
+@keyframes bounce{50%{translate:0 -7px}}
+@keyframes sos{50%{box-shadow:0 0 0 9px #c92a2a22}}
+@media(max-width:1200px){.tab-personal,.tab-contact,.tab-bank{grid-template-columns:minmax(0,1fr)}.passport{grid-row:auto}}
+@media(max-width:560px){.kin{grid-template-columns:1fr}.bankcard code{font-size:17px}.passport dl{grid-template-columns:1fr}.sos{flex-wrap:wrap}}
+.journey{display:flex;flex-direction:column}
+.journey .career{display:flex;flex-direction:column;overflow:visible}
+.journey .step{padding:0 0 6px 24px}
+.journey .step:last-child{padding-bottom:0}
+.journey .step::before{left:5px;right:auto;top:18px;bottom:-14px;width:2px;height:auto}
+.journey .step:last-child::before{display:none}
+.journey .dot{left:0;top:13px;width:12px;height:12px;border-width:3px}
+.journey .step>div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px;margin:0;border-radius:10px}
+.journey .step>div:hover{transform:translateX(4px)}
+.journey .step b{font-size:13px}
+.journey .step small{font-size:11px}
+.journey .step .pill{font-size:10px;padding:2px 7px}
+.journey .step small{margin:0}
+.journey .step.now>div{background:var(--t1)}
+
+/* heat map */
+.heat{display:grid;grid-template-columns:repeat(15,1fr);gap:5px}
+.heat i{aspect-ratio:1;border-radius:6px;background:var(--c,#eee7e9);transition:transform .2s}
+.heat i:hover{transform:scale(1.35)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:14px;font-size:12px;color:var(--muted)}
+.legend em{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c)}
+
+.rings{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:8px}
+.donut{width:84px;height:84px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0);transition:.3s var(--ease)}
+.donut:hover{transform:scale(1.1)}
+.donut span{width:66px;height:66px;border-radius:50%;background:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+
+.row{display:flex;align-items:center;gap:12px;padding:9px 8px;border-radius:13px;transition:.25s var(--ease)}
+.row:hover{background:var(--t1);transform:translateX(5px)}
+.row>div{min-width:0;flex:1}.row b,.row small{display:block}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700;background:linear-gradient(135deg,var(--s1),var(--p));flex:none}
+.meter{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin:6px 0 12px}
+.meter i{display:block;height:100%;width:var(--w);border-radius:9px;background:linear-gradient(90deg,var(--p),var(--s1));animation:fill 1.1s var(--ease) .3s backwards}
+.split{display:flex;justify-content:space-between;gap:10px}
+
+/* document wallet */
+.wallet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.id{border-radius:18px;color:#fff;padding:16px;background:linear-gradient(135deg,var(--a),var(--b));position:relative;overflow:hidden;transition:.35s var(--ease)}
+.id:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:0 18px 30px #402a2c40}
+.id::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:#ffffff1c;right:-35px;bottom:-45px}
+.id code{display:block;font-size:19px;letter-spacing:2px;margin:18px 0 10px}
+.id .split{font-size:12px;align-items:center}
+.tag{background:#fff;color:var(--c);border-radius:99px;padding:2px 9px;font-weight:700}
+
+.tabs{display:flex;background:var(--bg);border-radius:12px;padding:4px;overflow-x:auto;max-width:100%}
+.tabs button{padding:6px 14px;border-radius:9px;color:var(--muted);font-weight:600;white-space:nowrap}
+.tabs button[aria-selected=true]{background:#fff;color:var(--p);box-shadow:0 2px 8px #0000001a}
+[role=tabpanel]{animation:rise .35s var(--ease)}
+[hidden]{display:none!important}
+
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+@keyframes pop{from{transform:scale(.6) rotate(-60deg);opacity:0}}
+@keyframes drift{50%{transform:translate(-26px,22px)}}
+@keyframes fill{from{width:0}}
+@keyframes pulse{50%{box-shadow:0 0 0 9px #703d5722}}
+@media(max-width:1200px){.c3{grid-column:span 6}.c4{grid-column:span 6}.c5,.c6,.c7,.c8{grid-column:1/-1}.awards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}aside{display:none}main{padding:12px}.c3,.c4{grid-column:1/-1}.hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.chips{justify-content:center}.wallet{grid-template-columns:minmax(0,1fr)}.heat{grid-template-columns:repeat(10,1fr)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="cup" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4M12 14v4M8 21h8M10 18h4"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.500 20.2l1-6.2L3 9.600l6.200-.9z"/></symbol>
+</svg>
+
+<div class="app">
+  <aside aria-label="Main navigation">
+    <span class="mark">H</span>
+    <a href="#" title="Dashboard"><svg class="i"><use href="#home"/></svg></a>
+    <a href="#" class="on" title="My profile" aria-current="page"><svg class="i"><use href="#user"/></svg></a>
+    <a href="#" title="Attendance"><svg class="i"><use href="#clock"/></svg></a>
+    <a href="#" title="Leave"><svg class="i"><use href="#cal"/></svg></a>
+  </aside>
+
+  <main>
+    <div class="grid">
+      <header class="hero">
+        <div class="ring" style="--v:85" title="Profile 85% complete"><span>AK</span></div>
+        <div>
+          <h1>Aisha Khan</h1>
+          <p>Senior HR Executive · Human Resources · Dubai</p>
+          <div class="chips"><span class="chip">● Active</span><span class="chip">EMP-0142</span><span class="chip">Reports to Rahul Mehta</span><span class="chip">General shift 09:00–18:00</span><span class="chip">Profile 85% complete</span></div>
+        </div>
+        <div class="actions"><button type="button">Apply leave</button><button type="button">Change password</button></div>
+      </header>
+
+      <article class="card stat c3"><div class="top">With the company<span class="ico"><svg class="i"><use href="#cal"/></svg></span></div><b>2y 11m</b><small>3rd anniversary in 5 days</small></article>
+      <article class="card stat c3"><div class="top">Attendance<span class="ico" style="--c:var(--green)"><svg class="i"><use href="#clock"/></svg></span></div><b>96%</b><small>Last 30 working days</small></article>
+      <article class="card stat c3"><div class="top">Leave left<span class="ico" style="--c:var(--blue)"><svg class="i"><use href="#cal"/></svg></span></div><b>31</b><small>days across 3 types</small></article>
+      <article class="card stat c3"><div class="top">Awards<span class="ico" style="--c:var(--gold)"><svg class="i"><use href="#cup"/></svg></span></div><b>4</b><small>Latest: Star performer</small></article>
+
+      <article class="card c8">
+        <div class="head">
+          <h3>My details</h3>
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" aria-selected="true" aria-controls="work">Work</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="personal">Personal</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="contact">Contact</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="family">Family</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="bank">Bank</button>
+          </div>
+        </div>
+        <div id="work" role="tabpanel" class="bento">
+          <div class="idcard">
+            <div class="split"><span class="brand">HRMS · STAFF CARD</span><span class="live">● Active</span></div>
+            <div class="chipset" aria-hidden="true"></div>
+            <div><strong>Senior HR Executive</strong><span>Human Resources</span></div>
+            <div class="split foot"><div><small>Employee code</small><b>EMP-0142</b></div><div><small>Joined</small><b>14 Dec 2023</b></div></div>
+          </div>
+          <div class="tile wide boss"><span class="av">RM</span><div><small>Reports to</small><strong>Rahul Mehta</strong><small>HR Manager</small></div><button type="button">Email</button></div>
+          <div class="tile wide"><div class="split"><small>Work shift</small><small>9 hours · General</small></div><strong>09:00 – 18:00</strong><div class="day" role="img" aria-label="Shift from 09:00 to 18:00"><i></i></div><div class="split ticks"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div></div>
+          <div class="tile"><small>Weekly off</small><strong>Sat, Sun</strong><div class="week"><i class="">M</i><i class="">T</i><i class="">W</i><i class="">T</i><i class="">F</i><i class="off">S</i><i class="off">S</i></div></div>
+          <div class="tile span3"><small>Where I work</small><div class="path"><div><b>Dubai</b><small>Branch</small></div><div><b>Head office</b><small>Work site</small></div><div><b>Emove UAE</b><small>Payroll site</small></div></div></div>
+        </div>
+        <div id="personal" role="tabpanel" class="tab-personal" hidden>
+          <div class="passport">
+            <div class="split"><span class="brand">PERSONAL IDENTITY</span><span class="brand">IND</span></div>
+            <div class="pp-body">
+              <span class="pp-photo">AK</span>
+              <dl>
+                <div><dt>Surname</dt><dd>KHAN</dd></div><div><dt>Given name</dt><dd>AISHA</dd></div>
+                <div><dt>Nationality</dt><dd>INDIAN</dd></div><div><dt>Gender</dt><dd>FEMALE</dd></div>
+              </dl>
+            </div>
+            <code aria-hidden="true">P&lt;INDKHAN&lt;&lt;AISHA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>
+          </div>
+          <div class="tile birthday">
+            <div class="donut" style="--v:77;--c:var(--p)"><span>32</span></div>
+            <div><small>Date of birth</small><strong>3 Mar 1994</strong><span class="pill">🎂 Birthday in 84 days</span></div>
+          </div>
+          <div class="trio">
+            <div class="tile center"><span class="drop">B+</span><small>Blood group</small></div>
+            <div class="tile center"><span class="rings2" aria-hidden="true"><i></i><i></i></span><small>Married</small></div>
+            <div class="tile center"><span class="flag" aria-hidden="true"><i></i><i></i><i></i></span><small>Indian</small></div>
+          </div>
+        </div>
+
+        <div id="contact" role="tabpanel" class="tab-contact" hidden>
+          <div class="reach"><span class="bubble">📱</span><small>Mobile</small><strong>+971 50 000 0142</strong><div class="btns"><button type="button">Call</button><button type="button" data-copy="+971500000142">Copy</button></div></div>
+          <div class="reach"><span class="bubble">✉️</span><small>Work email</small><strong>aisha.khan@example.com</strong><div class="btns"><button type="button">Write</button><button type="button" data-copy="aisha.khan@example.com">Copy</button></div></div>
+          <div class="map"><span class="pin" aria-hidden="true"></span><div><small>Current address</small><strong>Al Barsha, Dubai</strong></div></div>
+          <div class="sos"><span class="siren">SOS</span><div><small>Emergency contact</small><strong>Imran Khan</strong><small>Spouse · +971 50 000 2210</small></div><button type="button">Call now</button></div>
+        </div>
+
+        <div id="family" role="tabpanel" class="tab-family" hidden>
+          <div class="me"><span class="av">AK</span><b>Aisha</b><small>You</small></div>
+          <div class="branch" aria-hidden="true"></div>
+          <div class="kin">
+            <div class="person"><span class="av">IK</span><strong>Imran Khan</strong><span class="pill">Spouse</span><small>+971 50 000 2210</small><span class="pill" style="--c:#c92a2a">Emergency contact</span></div>
+            <div class="person"><span class="av">ZK</span><strong>Zara Khan</strong><span class="pill" style="--c:var(--blue)">Daughter</span><small>No contact on file</small><span class="pill" style="--c:var(--green)">Dependant</span></div>
+          </div>
+        </div>
+
+        <div id="bank" role="tabpanel" class="tab-bank" hidden>
+          <div class="bankcard">
+            <div class="split"><strong>Emirates NBD</strong><span class="brand">SALARY ACCOUNT</span></div>
+            <div class="split"><span class="chipset"></span><span class="wave" aria-hidden="true">)))</span></div>
+            <code>•••• &nbsp;•••• &nbsp;•••• &nbsp;5518</code>
+            <div class="split"><div><small>Account holder</small><b>AISHA KHAN</b></div><div><small>Currency</small><b>AED</b></div></div>
+          </div>
+          <div class="bankside">
+            <div class="line2"><span>Bank</span><b>Emirates NBD</b></div>
+            <div class="line2"><span>Account number</span><b>•••• 5518</b></div>
+            <div class="line2"><span>IBAN</span><b>AE•• •••• 5518</b></div>
+            <div class="line2"><span>Payment method</span><b>Bank transfer</b></div>
+            <p class="secure">🔒 Numbers are masked. To change your bank account, contact HR.</p>
+          </div>
+        </div>
+      </article>
+      <article class="card c4 journey">
+        <div class="head"><h3>Career journey</h3><span class="pill">2 promotions</span></div>
+        <div class="career">
+          <div class="step"><span class="dot"></span><div><section><b>HR Trainee</b><small>Dec 2023 · Joined</small></section><span class="pill">Dubai</span></div></div>
+          <div class="step"><span class="dot"></span><div><section><b>HR Coordinator</b><small>Jun 2024 · Confirmed</small></section><span class="pill" style="--c:var(--green)">Probation cleared</span></div></div>
+          <div class="step"><span class="dot"></span><div><section><b>HR Executive</b><small>Jan 2025 · Promotion</small></section><span class="pill" style="--c:var(--gold)">Grade G3</span></div></div>
+          <div class="step"><span class="dot"></span><div><section><b>Moved to Dubai HQ</b><small>Sep 2025 · Transfer</small></section><span class="pill" style="--c:var(--blue)">Branch change</span></div></div>
+          <div class="step now"><span class="dot"></span><div><section><b>Senior HR Executive</b><small>Apr 2026 · Promotion</small></section><span class="pill">Current role</span></div></div>
+        </div>
+      </article>
+
+      <article class="card c8">
+        <div class="head"><h3>Awards and recognition</h3><span class="pill" style="--c:var(--gold)">4 earned</span></div>
+        <div class="awards">
+          <div class="award" style="--c:#d69e2e"><div class="medal">🏆</div><b>Star performer</b><small>Q3 2026</small></div>
+          <div class="award" style="--c:#703d57"><div class="medal">🤝</div><b>Team player</b><small>Q1 2026</small></div>
+          <div class="award" style="--c:#3b6fb6"><div class="medal">💡</div><b>Best idea</b><small>2025</small></div>
+          <div class="award" style="--c:#0f9d76"><div class="medal">⏱️</div><b>Perfect attendance</b><small>2024</small></div>
+        </div>
+      </article>
+      <article class="card c4">
+        <div class="head"><h3>Kudos from the team</h3></div>
+        <div class="row"><span class="av">RM</span><div><b>Rahul Mehta</b><small>“Ran the hiring drive beautifully.”</small></div></div>
+        <div class="row"><span class="av">ST</span><div><b>Sara Thomas</b><small>“Always patient with new joiners.”</small></div></div>
+        <div class="row"><span class="av">OA</span><div><b>Omar Ali</b><small>“Sorted my visa renewal in a day.”</small></div></div>
+      </article>
+
+      <article class="card c5">
+        <div class="head"><h3>Attendance, last 45 days</h3></div>
+        <div class="heat" id="heat" role="img" aria-label="Attendance for the last 45 days"></div>
+        <div class="legend"><span style="--c:var(--p)"><em></em>Present</span><span style="--c:#e8b04b"><em></em>Late</span><span style="--c:var(--s3)"><em></em>Leave</span><span style="--c:#eee7e9"><em></em>Off</span></div>
+      </article>
+      <article class="card c3">
+        <div class="head"><h3>Goals this year</h3></div>
+        <div class="split"><span>Hire 12 people</span><b>9/12</b></div><div class="meter" style="--w:75%"><i></i></div>
+        <div class="split"><span>Policy refresh</span><b>60%</b></div><div class="meter" style="--w:60%"><i></i></div>
+        <div class="split"><span>Training hours</span><b>28/40</b></div><div class="meter" style="--w:70%"><i></i></div>
+      </article>
+      <article class="card c4">
+        <div class="head"><h3>Leave balance</h3></div>
+        <div class="rings">
+          <div><div class="donut" style="--v:60;--c:var(--p)"><span>18</span></div>Annual<br><small>of 30</small></div>
+          <div><div class="donut" style="--v:73;--c:var(--blue)"><span>11</span></div>Sick<br><small>of 15</small></div>
+          <div><div class="donut" style="--v:33;--c:var(--gold)"><span>2</span></div>Comp off<br><small>of 6</small></div>
+        </div>
+      </article>
+
+      <article class="card c12">
+        <div class="head"><h3>My documents</h3><span class="pill" style="--c:var(--amber)">1 expiring soon</span></div>
+        <div class="wallet">
+          <div class="id" style="--a:#703d57;--b:#402a2c"><b>Passport</b><code>•••• 4821</code><div class="split"><span>Expires 23 Jan 2027</span><span class="tag" style="--c:#9a6108">45 days</span></div></div>
+          <div class="id" style="--a:#3d6b6e;--b:#1f3f42"><b>Residence visa</b><code>•••• 9034</code><div class="split"><span>Expires 12 Aug 2027</span><span class="tag" style="--c:#0f7a5c">Valid</span></div></div>
+          <div class="id" style="--a:#957186;--b:#5d4253"><b>Emirates ID</b><code>•••• 1176</code><div class="split"><span>Expires 12 Aug 2027</span><span class="tag" style="--c:#0f7a5c">Valid</span></div></div>
+        </div>
+      </article>
+
+      <article class="card c4">
+        <div class="head"><h3>My team</h3></div>
+        <div class="row"><span class="av">RM</span><div><b>Rahul Mehta</b><small>HR Manager</small></div><span class="pill">Manager</span></div>
+        <div class="row"><span class="av">ST</span><div><b>Sara Thomas</b><small>HR Executive</small></div></div>
+        <div class="row"><span class="av">NP</span><div><b>Neha Pillai</b><small>Recruiter</small></div></div>
+      </article>
+      <article class="card c4">
+        <div class="head"><h3>Skills</h3></div>
+        <div class="split"><span>Recruitment</span><b>Expert</b></div><div class="meter" style="--w:100%"><i></i></div>
+        <div class="split"><span>Excel</span><b>Advanced</b></div><div class="meter" style="--w:85%"><i></i></div>
+        <div class="split"><span>Payroll basics</span><b>Intermediate</b></div><div class="meter" style="--w:60%"><i></i></div>
+      </article>
+      <article class="card c4">
+        <div class="head"><h3>Training and assets</h3></div>
+        <div class="row"><span class="ico"><svg class="i"><use href="#star"/></svg></span><div><b>UAE labour law</b><small>Certificate · Mar 2026</small></div></div>
+        <div class="row"><span class="ico"><svg class="i"><use href="#star"/></svg></span><div><b>People analytics</b><small>In progress</small></div></div>
+        <div class="row"><span class="ico">💻</span><div><b>Laptop · Dell 5440</b><small>Issued Jan 2025</small></div></div>
+      </article>
+
+    </div>
+    <p class="muted" style="margin-top:16px;font-size:12px">Sample data. Read-only: to change any detail, contact HR.</p>
+  </main>
+</div>
+
+<script>
+// Sample attendance: P present, L late, V leave, O off
+document.getElementById('heat').innerHTML = [...'PPPOOPLPPPOOPPVVPOOPPPLPOOPPPPPOOPLPPPOOPPPPP']
+  .map((d, n) => `<i style="--c:${{P:'var(--p)',L:'#e8b04b',V:'var(--s3)',O:'#eee7e9'}[d]}" title="Day ${n + 1}: ${{P:'Present',L:'Late',V:'Leave',O:'Off'}[d]}"></i>`).join('');
+const tabs = [...document.querySelectorAll('[role=tab]')];
+tabs.forEach(tab => tab.addEventListener('click', () => tabs.forEach(t => {
+  t.setAttribute('aria-selected', t === tab);
+  document.getElementById(t.getAttribute('aria-controls')).hidden = t !== tab;
+})));
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
+  navigator.clipboard?.writeText(b.dataset.copy).catch(() => {});
+  b.textContent = 'Copied';
+  setTimeout(() => b.textContent = 'Copy', 1500);
+}));
+</script>
+</body>
+</html>

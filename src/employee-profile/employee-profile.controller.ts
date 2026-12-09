@@ -29,6 +29,13 @@ export class EmployeeProfileController {
     return this.ok(await this.service.getProfile(id, user), 'Employee profile retrieved');
   }
 
+  /** Career, awards, team and other blocks of My profile (service enforces who may read). */
+  @Get('employees/:id/highlights')
+  @UseGuards(EmployeeBranchGuard)
+  async getHighlights(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: CurrentUserPayload) {
+    return this.ok(await this.service.getHighlights(id, user), 'Employee highlights retrieved');
+  }
+
   /** Saving a section is HR and System Admin only. */
   @Put('employees/:id/profile/:section')
   @UseGuards(EmployeeBranchGuard)

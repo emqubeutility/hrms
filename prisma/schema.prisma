@@ -621,6 +621,7 @@ model Employee {
   leaveCredits      LeaveCredit[]
   leaveTransactions LeaveTransaction[]
   moodLogs          MoodLog[]
+  highlights        EmployeeHighlight[]
   policyAssignments AttendancePolicyAssignment[]
 
   @@index([siteId])
@@ -1811,4 +1812,23 @@ model EmployeeWeeklyOff {
   @@index([employeeId, effectiveFrom])
   @@index([templateId])
   @@map("employee_weekly_offs")
+}
+
+/// My profile: CAREER, AWARD, KUDOS, GOAL, TRAINING and ASSET entries.
+model EmployeeHighlight {
+  id         Int       @id @default(autoincrement())
+  employeeId Int
+  kind       String
+  title      String
+  detail     String?
+  tag        String?
+  eventDate  DateTime? @db.Date
+  current    Int?
+  target     Int?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, kind])
+  @@map("employee_highlights")
 }

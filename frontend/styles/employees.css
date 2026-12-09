@@ -1,0 +1,62 @@
+/* Employee list (ui-mockups/hrms-employees-v2.html). */
+.el { display: grid; gap: 16px; font-size: 13.5px; }
+.el .el-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.el h2 { font-size: 22px; font-weight: 700; }
+.el .el-head p { color: var(--muted); }
+.el .add { background: var(--p); color: #fff; border-radius: 13px; padding: 10px 18px; font-weight: 600; transition: .25s var(--ease); }
+.el .add:hover { transform: translateY(-2px); box-shadow: 0 10px 20px color-mix(in srgb, var(--p) 22%, transparent); }
+.el .panel { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 6px 22px #402a2c0a; }
+.el .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px; }
+.el .tools input[type='search'] { flex: 1; min-width: 220px; border: 1px solid var(--line); background: var(--t1); border-radius: 12px; padding: 9px 12px; }
+.el .filter { border: 1px solid var(--line); background-color: var(--t1); border-radius: 12px; padding: 9px 12px; }
+.el .cols { border: 1px solid var(--s3); border-radius: 12px; padding: 8px 14px; font-weight: 600; color: var(--p); }
+.el .cols[aria-pressed='true'] { background: var(--p); border-color: var(--p); color: #fff; }
+.el .clear { color: var(--p); font-weight: 700; }
+.el .scroll { overflow-x: auto; }
+.el table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; }
+.el table.wide { min-width: 1400px; }
+.el th { text-align: left; padding: 8px 12px; background: var(--t1); border-block: 1px solid var(--line); white-space: nowrap; }
+.el th button, .el th:last-child { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.el th button { padding: 3px 4px; border-radius: 6px; }
+.el th button:hover, .el th button.asc, .el th button.desc { color: var(--p); background: var(--t2); }
+.el th button::after { content: ' ↕'; opacity: .4; }
+.el th button.asc::after { content: ' ▲'; opacity: 1; }
+.el th button.desc::after { content: ' ▼'; opacity: 1; }
+.el th i { color: var(--s3); font-style: normal; }
+.el td { padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.el tbody tr { transition: background .2s; animation: el-rise .35s var(--ease) backwards; }
+.el tbody tr:hover { background: var(--t1); }
+.el td.sorted { background: color-mix(in srgb, var(--p) 4%, transparent); }
+.el td small { display: block; font-size: 12px; color: var(--muted); }
+.el .nowrap { white-space: nowrap; }
+.el .none { color: #c3b6bb; }
+/* The action stays pinned on the right while other columns scroll under it. One straight divider, no shadow. */
+.el thead th:last-child, .el tbody td:last-child { position: sticky; right: 0; z-index: 2; width: 1%; white-space: nowrap; text-align: center; border-left: 1px solid var(--line); }
+.el tbody td:last-child { background: #fff; }
+.el tbody tr:hover td:last-child { background: var(--t1); }
+.el .who { display: flex; align-items: center; gap: 12px; min-width: 170px; }
+.el .av { width: 36px; height: 36px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 700; background: linear-gradient(135deg, var(--s1), var(--p)); }
+.el .who a { display: block; font-weight: 700; }
+.el .who a:hover { color: var(--p); }
+.el .code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; white-space: nowrap; }
+.el .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; color: #0b7a5b; background: #e4f5f0; }
+.el .pill.off { color: #6f6569; background: #eee9eb; }
+.el .view { color: var(--p); font-weight: 700; border: 1px solid var(--s3); border-radius: 10px; padding: 5px 11px; transition: .2s; }
+.el .view:hover { background: var(--p); color: #fff; }
+.el .empty { padding: 36px; text-align: center; color: var(--muted); }
+@keyframes el-rise { from { opacity: 0; transform: translateY(8px); } }
+/* Narrow screens: each person becomes a card; the header turns into a row of sort buttons. */
+@media (max-width: 860px) {
+  .el .filter { flex: 1; }
+  .el table, .el thead, .el tbody, .el tr, .el td { display: block; width: 100%; }
+  .el table.wide { min-width: 0; }
+  .el thead th:last-child, .el tbody td:last-child { position: static; border-left: 0; text-align: left; width: auto; }
+  .el thead tr { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px 8px; background: var(--t1); }
+  .el th { border: 0; padding: 2px; background: none; }
+  .el th i, .el thead th:last-child { display: none; }
+  .el tbody tr { display: grid; grid-template-columns: 1fr 1fr; padding: 10px; border-bottom: 1px solid var(--line); }
+  .el td { border: 0; padding: 5px 6px; min-width: 0; overflow-wrap: anywhere; }
+  .el td:first-child { grid-column: 1 / -1; }
+  .el td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--muted); }
+}
+@media (prefers-reduced-motion: reduce) { .el *, .el tbody tr { animation: none; transition: none; } }

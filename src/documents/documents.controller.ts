@@ -55,6 +55,20 @@ export class DocumentsController {
     return this.okEnvelope(created, 'Document created');
   }
 
+  // Must come before @Get(':id'), otherwise "expiring" and "expired" are read as document ids.
+  @Get('expiring')
+  async expiring(@Query('days') days: string, @CurrentUser() user: CurrentUserPayload) {
+    const daysNum = parseInt(days ?? '30', 10);
+    const items = await this.documentsService.findExpiring(daysNum, user);
+    return this.okEnvelope(items, 'Expiring documents retrieved');
+  }
+
+  @Get('expired')
+  async expired(@CurrentUser() user: CurrentUserPayload) {
+    const items = await this.documentsService.findExpired(user);
+    return this.okEnvelope(items, 'Expired documents retrieved');
+  }
+
   @Get(':id')
   async findOne(@Param('id', ParseIntPipe) id: number) {
     const item = await this.documentsService.findOne(id);
@@ -125,19 +139,6 @@ export class DocumentsController {
   ) {
     await this.documentsService.markFileNonCurrent(id, fileId, user.profileId, ip);
     return this.okEnvelope(null, 'File marked as non-current');
-  }
-
-  @Get('expiring')
-  async expiring(@Query('days') days: string, @CurrentUser() user: CurrentUserPayload) {
-    const daysNum = parseInt(days ?? '30', 10);
-    const items = await this.documentsService.findExpiring(daysNum, user);
-    return this.okEnvelope(items, 'Expiring documents retrieved');
-  }
-
-  @Get('expired')
-  async expired(@CurrentUser() user: CurrentUserPayload) {
-    const items = await this.documentsService.findExpired(user);
-    return this.okEnvelope(items, 'Expired documents retrieved');
   }
 
   @Post('scheduler/run')

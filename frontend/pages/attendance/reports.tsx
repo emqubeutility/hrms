@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
 import { useAuth } from '../../lib/auth';
 import { ExceptionKind, ExceptionRow, SummaryRow, downloadCsv, getAttendanceExceptions, getAttendanceSummary, minutesText } from '../../lib/attendance-marking-api';
 import StatusBadge from '../../components/StatusBadge';
@@ -33,6 +34,15 @@ export default function AttendanceReportsPage() {
   const rowsPaged = usePagedRows(rows);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // The home page links here with the report and period already chosen.
+  const router = useRouter();
+  useEffect(() => {
+    const { kind: k, from: f, to: t } = router.query;
+    if (typeof k === 'string' && REPORTS.some((r) => r.key === k)) setKind(k as Kind);
+    if (typeof f === 'string' && /^d{4}-d{2}-d{2}$/.test(f)) setFrom(f);
+    if (typeof t === 'string' && /^d{4}-d{2}-d{2}$/.test(t)) setTo(t);
+  }, [router.query]);
 
   const load = useCallback(async () => {
     setLoading(true);

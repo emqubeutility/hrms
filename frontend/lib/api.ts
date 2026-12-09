@@ -122,6 +122,9 @@ export interface Parameter {
 }
 
 export interface Employee {
+  /** Sent by the employee list only. */
+  department?: string | null;
+  employmentType?: string | null;
   id: number;
   employeeCode: string;
   profileId: number;

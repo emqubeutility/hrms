@@ -206,6 +206,78 @@ export class EmployeeProfileService {
     });
   }
 
+  /* -------------------------------------------------------- highlights */
+
+  /** The extra blocks of My profile. Same people may read it as may read the profile. */
+  async getHighlights(employeeId: number, user: CurrentUserPayload) {
+    const employee = await this.prisma.employee.findUnique({
+      where: { id: employeeId },
+      include: { shift: { select: { name: true, startTime: true, endTime: true } } },
+    });
+    if (!employee) throw new NotFoundException('Employee not found');
+    const isSelf = employee.profileId === user.profileId;
+    if (!isSelf && !this.isHr(user) && !this.isPro(user)) {
+      const me = await this.prisma.employee.findUnique({ where: { profileId: user.profileId }, select: { id: true } });
+      if (!me || me.id !== employee.reportingToId) throw new ForbiddenException('You can only view your own profile or your team\'s');
+    }
+
+    const today = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+    const person = { select: { id: true, designation: true, workEmail: true, profile: { select: { name: true, lastName: true, email: true } } } } as const;
+    const [records, manager, colleagues, weeklyOff, credits, dependants] = await Promise.all([
+      this.prisma.employeeHighlight.findMany({ where: { employeeId }, orderBy: [{ eventDate: 'asc' }, { id: 'asc' }] }),
+      employee.reportingToId ? this.prisma.employee.findUnique({ where: { id: employee.reportingToId }, ...person }) : null,
+      // Peers under the same manager, plus anyone reporting to this employee.
+      this.prisma.employee.findMany({
+        where: { isActive: true, id: { not: employeeId }, OR: [{ reportingToId: employeeId }, ...(employee.reportingToId ? [{ reportingToId: employee.reportingToId }] : [])] },
+        ...person,
+        orderBy: { id: 'asc' },
+        take: 5,
+      }),
+      this.prisma.employeeWeeklyOff.findFirst({
+        where: { employeeId, effectiveFrom: { lte: today }, OR: [{ effectiveTo: null }, { effectiveTo: { gte: today } }] },
+        orderBy: { effectiveFrom: 'desc' },
+        include: { template: { select: { days: true } } },
+      }),
+      this.prisma.leaveCredit.findMany({
+        where: { employeeId, leaveType: { isActive: true, balanceTracking: true }, OR: [{ expiresOn: null }, { expiresOn: { gte: today } }] },
+        select: { quantity: true, remaining: true, leaveType: { select: { name: true } } },
+      }),
+      this.prisma.dependant.findMany({ where: { employeeProfileId: employee.profileId }, select: { id: true, relationTypeId: true } }),
+    ]);
+
+    const relations = await this.prisma.parameter.findMany({
+      where: { id: { in: dependants.flatMap((d) => (d.relationTypeId ? [d.relationTypeId] : [])) } },
+      select: { id: true, text: true },
+    });
+    const leave = new Map<string, { name: string; left: number; granted: number }>();
+    for (const c of credits) {
+      const row = leave.get(c.leaveType.name) ?? { name: c.leaveType.name, left: 0, granted: 0 };
+      row.left += Number(c.remaining);
+      row.granted += Number(c.quantity);
+      leave.set(row.name, row);
+    }
+    const card = (e: NonNullable<typeof manager>) => ({
+      id: e.id,
+      name: [e.profile.name, e.profile.lastName].filter(Boolean).join(' '),
+      designation: e.designation,
+      email: e.workEmail ?? e.profile.email,
+    });
+    const hhmm = (d: Date) => d.toISOString().slice(11, 16);
+
+    return {
+      records: records.map((r) => ({
+        id: r.id, kind: r.kind, title: r.title, detail: r.detail, tag: r.tag,
+        date: r.eventDate ? r.eventDate.toISOString().slice(0, 10) : null, current: r.current, target: r.target,
+      })),
+      manager: manager ? card(manager) : null,
+      team: colleagues.filter((c) => c.id !== employee.reportingToId).map(card),
+      shift: employee.shift ? { name: employee.shift.name, start: hhmm(employee.shift.startTime), end: hhmm(employee.shift.endTime) } : null,
+      weeklyOffDays: weeklyOff?.template.days ?? [],
+      leave: [...leave.values()],
+      relations: Object.fromEntries(dependants.map((d) => [d.id, relations.find((p) => p.id === d.relationTypeId)?.text ?? null])),
+    };
+  }
+
   /* -------------------------------------------------------------- read */
 
   async getProfile(employeeId: number, user: CurrentUserPayload) {

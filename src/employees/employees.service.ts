@@ -17,6 +17,7 @@ import { ListEmployeesQueryDto } from './dto/list-employees-query.dto';
 import { CreateDependantDto } from './dto/create-dependant.dto';
 import { UpdateDependantDto } from './dto/update-dependant.dto';
 import { formatEmployeeCode, nextCodeNumber } from './employee-code';
+import { EMPLOYEE_SORT_KEYS, EmployeeSortKey, sortEmployeeIds } from './employee-sort';
 import { COUNTRIES } from '../employee-profile/profile-schema';
 
 /**
@@ -52,8 +53,7 @@ export class EmployeesService {
       : 25;
     const skip = (page - 1) * pageSize;
 
-    const allowedSort = ['name', 'employeeCode', 'dateOfJoining', 'createdAt'];
-    const sortBy = query.sortBy && allowedSort.includes(query.sortBy) ? query.sortBy : 'name';
+    const sortBy: EmployeeSortKey = (EMPLOYEE_SORT_KEYS as readonly string[]).includes(query.sortBy ?? '') ? (query.sortBy as EmployeeSortKey) : 'name';
     const sortOrder = query.sortOrder === 'desc' ? 'desc' : 'asc';
 
     const where: any = {};
@@ -88,35 +88,76 @@ export class EmployeesService {
       ];
     }
 
-    const [totalItems, items] = await Promise.all([
-      this.prisma.employee.count({ where }),
-      this.prisma.employee.findMany({
-        where,
-        skip,
-        take: pageSize,
-        orderBy: sortBy === 'name' ? { profile: { name: sortOrder } } : { [sortBy]: sortOrder },
-        include: {
-          profile: {
-            select: {
-              id: true,
-              name: true,
-              middleName: true,
-              lastName: true,
-              email: true,
-              contactNo: true,
-              isSiteAccess: true,
-            },
+    // Several columns live in related records or in profile section JSON, which the database query cannot order by.
+    // So every match is read in a light form, sorted here, and only the wanted page is loaded in full.
+    const sections = { where: { sectionKey: { in: ['organization', 'employment'] } }, select: { sectionKey: true, data: true } };
+    const sectionValue = (list: { sectionKey: string; data: unknown }[], section: string, key: string): string => {
+      const value = (list.find((x) => x.sectionKey === section)?.data as Record<string, unknown> | undefined)?.[key];
+      return typeof value === 'string' ? value : '';
+    };
+    const matches = await this.prisma.employee.findMany({
+      where,
+      select: {
+        id: true,
+        employeeCode: true,
+        designation: true,
+        workEmail: true,
+        dateOfJoining: true,
+        isActive: true,
+        profile: { select: { name: true, lastName: true, email: true } },
+        site: { select: { name: true } },
+        shift: { select: { name: true } },
+        branch: { select: { name: true } },
+        profileSections: sections,
+      },
+    });
+    const ordered = sortEmployeeIds(
+      matches.map((e) => ({
+        id: e.id,
+        name: [e.profile.name, e.profile.lastName].filter(Boolean).join(' '),
+        employeeCode: e.employeeCode,
+        designation: e.designation ?? '',
+        email: e.profile.email || e.workEmail || '',
+        branch: e.branch?.name ?? '',
+        site: e.site?.name ?? '',
+        shift: e.shift?.name ?? '',
+        department: sectionValue(e.profileSections, 'organization', 'department'),
+        employmentType: sectionValue(e.profileSections, 'employment', 'employmentType'),
+        dateOfJoining: e.dateOfJoining?.toISOString() ?? '',
+        status: e.isActive ? 'Active' : 'Inactive',
+      })),
+      sortBy,
+      sortOrder,
+    );
+    const totalItems = ordered.length;
+    const pageIds = ordered.slice(skip, skip + pageSize);
+    const found = await this.prisma.employee.findMany({
+      where: { id: { in: pageIds } },
+      include: {
+        profile: {
+          select: {
+            id: true,
+            name: true,
+            middleName: true,
+            lastName: true,
+            email: true,
+            contactNo: true,
+            isSiteAccess: true,
           },
-          site: { select: { id: true, name: true } },
-          shift: { select: { id: true, name: true } },
-          branch: { select: { id: true, name: true } },
         },
-      }),
-    ]);
+        site: { select: { id: true, name: true } },
+        shift: { select: { id: true, name: true } },
+        branch: { select: { id: true, name: true } },
+        profileSections: sections,
+      },
+    });
+    const items = pageIds.flatMap((id) => found.filter((e) => e.id === id));
 
     return {
-      items: items.map((e) => ({
+      items: items.map(({ profileSections, ...e }) => ({
         ...this.sanitizeEmployee(e, true),
+        department: sectionValue(profileSections, 'organization', 'department') || null,
+        employmentType: sectionValue(profileSections, 'employment', 'employmentType') || null,
         branch: e.branch ? { id: e.branch.id, name: e.branch.name } : null,
       })),
       pagination: {

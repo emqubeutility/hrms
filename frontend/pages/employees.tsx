@@ -9,16 +9,13 @@ import Pagination from '../components/Pagination';
 /** The server pages employees in these sizes only. */
 const SERVER_PAGE_SIZES = [25, 50, 100];
 
-type SortKey = 'name' | 'employeeCode' | 'dateOfJoining';
+type SortKey = 'name' | 'employeeCode' | 'designation' | 'email' | 'branch' | 'site' | 'shift' | 'department' | 'employmentType' | 'dateOfJoining' | 'status';
 type Option = { id: number; label: string };
-
-const selectClass =
-  'px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm text-gray-700 focus:ring-2 focus:ring-blue-500 outline-none';
 
 function fmtDate(d?: string) {
   if (!d) return '—';
   const dt = new Date(d);
-  return isNaN(dt.getTime()) ? '—' : dt.toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  return isNaN(dt.getTime()) ? '—' : dt.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
 export default function EmployeesPage() {
@@ -38,12 +35,13 @@ export default function EmployeesPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [wide, setWide] = useState(false);
 
   const [departments, setDepartments] = useState<Option[]>([]);
   const [sites, setSites] = useState<Option[]>([]);
   const [employeeTypes, setEmployeeTypes] = useState<Option[]>([]);
 
-  // The top-bar search sends ?search=… here.
+  // Links can open the list already searched (?search=…).
   useEffect(() => {
     const q = router.query.search;
     if (typeof q === 'string') {
@@ -134,117 +132,117 @@ export default function EmployeesPage() {
     setPage(1);
   };
 
-  const SortHeader = ({ k, children }: { k: SortKey; children: React.ReactNode }) => (
-    <th className="px-6 py-3 font-semibold text-gray-700" aria-sort={sortBy === k ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" onClick={() => toggleSort(k)} className="inline-flex items-center gap-1 hover:text-blue-700">
-        {children}
-        <span className="text-xs text-gray-400">{sortBy === k ? (sortOrder === 'asc' ? '▲' : '▼') : '↕'}</span>
-      </button>
-    </th>
+  // A function, not a component, so the button keeps keyboard focus when the page re-renders.
+  const sortButton = (k: SortKey, label: string) => (
+    <button type="button" onClick={() => toggleSort(k)} className={sortBy === k ? sortOrder : ''}>
+      {label}
+    </button>
   );
+  const ariaSort = (...keys: SortKey[]) => (keys.includes(sortBy) ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none');
+  const sorted = (...keys: SortKey[]) => (keys.includes(sortBy) ? 'sorted' : '');
+  const show = (value?: string | null) => value || <span className="none">—</span>;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="el">
+      <div className="el-head">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Employees</h2>
-          <p className="text-gray-500 mt-1">Manage employee profiles, work details, documents and dependents.</p>
+          <h2>Employees</h2>
+          <p>Manage employee profiles, work details, documents and dependents.</p>
         </div>
-        <Link href="/employee-profile/new" className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg transition">
+        <Link href="/employee-profile/new" className="add">
           + Add Employee
         </Link>
       </div>
 
       {error && <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">{error}</div>}
 
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="text"
-          placeholder="Search by name, code or email..."
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          className="flex-1 min-w-[220px] max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
-        />
-        <Select aria-label="Department" value={department} onChange={onFilter(setDepartment)} className={selectClass}>
-          <option value="">All departments</option>
-          {departments.map((o) => <option key={o.id} value={o.label}>{o.label}</option>)}
-        </Select>
-        <Select aria-label="Site" value={siteId} onChange={onFilter(setSiteId)} className={selectClass}>
-          <option value="">All sites</option>
-          {sites.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-        </Select>
-        <Select aria-label="Employee type" value={employeeTypeId} onChange={onFilter(setEmployeeTypeId)} className={selectClass}>
-          <option value="">All types</option>
-          {employeeTypes.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-        </Select>
-        <Select aria-label="Status" value={status} onChange={onFilter(setStatus)} className={selectClass}>
-          <option value="">All statuses</option>
-          <option value="true">Active</option>
-          <option value="false">Inactive</option>
-        </Select>
-        {hasFilters && (
-          <button onClick={clearFilters} className="px-3 py-2 text-sm font-medium text-blue-600 hover:text-blue-800">
-            Clear filters
+      <section className="panel">
+        <div className="tools">
+          <input type="search" aria-label="Search employees" placeholder="Search by name, code or email..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+          <Select aria-label="Department" value={department} onChange={onFilter(setDepartment)} className="filter">
+            <option value="">All departments</option>
+            {departments.map((o) => <option key={o.id} value={o.label}>{o.label}</option>)}
+          </Select>
+          <Select aria-label="Site" value={siteId} onChange={onFilter(setSiteId)} className="filter">
+            <option value="">All sites</option>
+            {sites.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </Select>
+          <Select aria-label="Employee type" value={employeeTypeId} onChange={onFilter(setEmployeeTypeId)} className="filter">
+            <option value="">All types</option>
+            {employeeTypes.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </Select>
+          <Select aria-label="Status" value={status} onChange={onFilter(setStatus)} className="filter">
+            <option value="">All statuses</option>
+            <option value="true">Active</option>
+            <option value="false">Inactive</option>
+          </Select>
+          <button type="button" className="cols" aria-pressed={wide} onClick={() => setWide(!wide)}>
+            {wide ? 'Fewer columns' : 'More columns'}
           </button>
-        )}
-      </div>
-
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
-            <tr>
-              <SortHeader k="employeeCode">Code</SortHeader>
-              <SortHeader k="name">Name</SortHeader>
-              <th className="px-6 py-3 font-semibold text-gray-700">Designation</th>
-              <th className="px-6 py-3 font-semibold text-gray-700">Email</th>
-              <th className="px-6 py-3 font-semibold text-gray-700">Branch</th>
-              <th className="px-6 py-3 font-semibold text-gray-700">Site</th>
-              <th className="px-6 py-3 font-semibold text-gray-700">Shift</th>
-              <SortHeader k="dateOfJoining">Joined</SortHeader>
-              <th className="px-6 py-3 font-semibold text-gray-700">Status</th>
-              <th className="px-6 py-3 font-semibold text-gray-700 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {loading ? (
-              <tr><td colSpan={10} className="px-6 py-8 text-center text-gray-400">Loading...</td></tr>
-            ) : employees.length === 0 ? (
-              <tr><td colSpan={10} className="px-6 py-8 text-center text-gray-400">{hasFilters ? 'No employees match these filters.' : 'No employees found.'}</td></tr>
-            ) : (
-              employees.map((e) => (
-                <tr key={e.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 font-medium text-gray-900">{e.employeeCode}</td>
-                  <td className="px-6 py-4">
-                    <Link href={`/employee-profile/${e.id}`} className="font-medium text-gray-900 hover:text-blue-700">
-                      {e.profile?.name} {e.profile?.lastName}
-                    </Link>
-                  </td>
-                  <td className="px-6 py-4 text-gray-600">{e.designation || '—'}</td>
-                  <td className="px-6 py-4 text-gray-600">{e.profile?.email || e.workEmail || '—'}</td>
-                  <td className="px-6 py-4 text-gray-600">{e.branch?.name || '—'}</td>
-                  <td className="px-6 py-4 text-gray-600">{e.site?.name || '—'}</td>
-                  <td className="px-6 py-4 text-gray-600">{e.shift?.name || '—'}</td>
-                  <td className="px-6 py-4 text-gray-600 whitespace-nowrap">{fmtDate(e.dateOfJoining)}</td>
-                  <td className="px-6 py-4">
-                    <span className={`text-xs px-2 py-1 rounded-full ${e.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-                      {e.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <Link href={`/employee-profile/${e.id}`} className="text-blue-600 hover:text-blue-800 text-xs font-medium">View profile</Link>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {pagination && (
-        <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
-          <Pagination page={page} pageSize={pageSize} total={pagination.totalItems} pageSizes={SERVER_PAGE_SIZES} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} />
+          {hasFilters && (
+            <button type="button" className="clear" onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
         </div>
-      )}
+
+        <div className="scroll">
+          <table className={wide ? 'wide' : ''} aria-busy={loading}>
+            <thead>
+              <tr>
+                <th aria-sort={ariaSort('name', 'employeeCode')}>{sortButton('name', 'Name')} <i>·</i> {sortButton('employeeCode', 'Code')}</th>
+                <th aria-sort={ariaSort('designation')}>{sortButton('designation', 'Designation')}</th>
+                <th aria-sort={ariaSort('email')}>{sortButton('email', 'Email')}</th>
+                <th aria-sort={ariaSort('branch', 'site')}>{sortButton('branch', 'Branch')} <i>·</i> {sortButton('site', 'Site')}</th>
+                <th aria-sort={ariaSort('shift')}>{sortButton('shift', 'Shift')}</th>
+                {wide && <th aria-sort={ariaSort('department')}>{sortButton('department', 'Department')}</th>}
+                {wide && <th aria-sort={ariaSort('employmentType')}>{sortButton('employmentType', 'Employee type')}</th>}
+                <th aria-sort={ariaSort('dateOfJoining')}>{sortButton('dateOfJoining', 'Joined')}</th>
+                <th aria-sort={ariaSort('status')}>{sortButton('status', 'Status')}</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {employees.map((e) => {
+                const name = [e.profile?.name, e.profile?.lastName].filter(Boolean).join(' ');
+                return (
+                  <tr key={e.id}>
+                    <td className={sorted('name', 'employeeCode')}>
+                      <div className="who">
+                        <span className="av" aria-hidden="true">{name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
+                        <div>
+                          <Link href={`/employee-profile/${e.id}`}>{name}</Link>
+                          <small className="code">{e.employeeCode}</small>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Designation" className={sorted('designation')}>{show(e.designation)}</td>
+                    <td data-label="Email" className={sorted('email')}>{show(e.profile?.email || e.workEmail)}</td>
+                    <td data-label="Branch · Site" className={sorted('branch', 'site')}>{show(e.branch?.name)}<small>{e.site?.name || 'No site'}</small></td>
+                    <td data-label="Shift" className={sorted('shift')}>{show(e.shift?.name)}</td>
+                    {wide && <td data-label="Department" className={sorted('department')}>{show(e.department)}</td>}
+                    {wide && <td data-label="Employee type" className={sorted('employmentType')}>{show(e.employmentType)}</td>}
+                    <td data-label="Joined" className={`nowrap ${sorted('dateOfJoining')}`}>{fmtDate(e.dateOfJoining)}</td>
+                    <td data-label="Status" className={sorted('status')}>
+                      <span className={`pill ${e.isActive ? '' : 'off'}`}>{e.isActive ? 'Active' : 'Inactive'}</span>
+                    </td>
+                    <td>
+                      <Link href={`/employee-profile/${e.id}`} className="view">Edit</Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {employees.length === 0 && (
+          <div className="empty">{loading ? 'Loading...' : hasFilters ? 'No employees match these filters.' : 'No employees found.'}</div>
+        )}
+
+        {pagination && (
+          <Pagination page={page} pageSize={pageSize} total={pagination.totalItems} pageSizes={SERVER_PAGE_SIZES} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} />
+        )}
+      </section>
     </div>
   );
 }

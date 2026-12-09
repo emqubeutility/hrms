@@ -1,0 +1,64 @@
+/* Floating-label fields (see Field.tsx). Adapted from Uiverse.io by alexruix, MIT License. */
+.field {
+  --accent: var(--p, rgb(var(--brand-600, 112 61 87)));
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding-top: 7px;
+}
+.box { position: relative; }
+
+.label {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  z-index: 1;
+  padding: 0 .35em;
+  font-size: 1rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: #7d686f;
+  background: #fff;
+  pointer-events: none;
+  transform-origin: left center;
+  transform: translateY(calc(26px - 50%));
+  transition: 150ms cubic-bezier(.4, 0, .2, 1);
+}
+.up .label { color: var(--accent); transform: translateY(-50%) scale(.8); }
+.required { color: #c0364c; }
+
+.control {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 1rem;
+  border: 1.5px solid #9e9e9e;
+  border-radius: 1rem;
+  background: #fff;
+  font-size: 1rem;
+  text-align: left;
+  transition: border-color 150ms cubic-bezier(.4, 0, .2, 1);
+}
+textarea.control { display: block; padding: 1rem; resize: vertical; }
+.up .control { border-color: var(--accent); }
+.control:focus, .control:focus-within { outline: 2px solid transparent; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent); }
+.control input { flex: 1; width: 0; min-width: 0; align-self: stretch; border: 0; outline: 0; background: none; box-shadow: none; padding: 0; }
+.addon { flex: none; font-size: .85rem; color: #7d686f; }
+.addon:first-child { margin-right: 10px; }
+.addon:last-child { margin-left: 10px; }
+
+/* Hints inside the box would sit under the resting label, so they appear once the field is active. */
+.field input::placeholder, .field textarea::placeholder { color: transparent; }
+.up input::placeholder, .up textarea::placeholder { color: #a8969d; }
+.blank:not(.up) button > span { color: transparent; }
+
+.off .control { border-style: dashed; border-color: #bdb2b6; color: #7d686f; }
+.off .label { color: #7d686f; }
+.note { padding-left: 6px; font-size: 12px; color: #7d686f; }
+.bad .control, .bad .label { border-color: #c0364c; }
+.bad .label, .bad .note { color: #c0364c; }
+
+@media (prefers-reduced-motion: reduce) {
+  .label, .control { transition: none; }
+}
