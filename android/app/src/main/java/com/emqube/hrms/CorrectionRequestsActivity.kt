@@ -2,6 +2,8 @@ package com.emqube.hrms
 
 import android.graphics.Color
 import android.os.Bundle
+import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import androidx.lifecycle.lifecycleScope
 import com.emqube.hrms.network.DecisionRequest
@@ -44,7 +46,10 @@ class CorrectionRequestsActivity : BaseScreenActivity() {
 
     private fun buildTabs() {
         tabs.removeAllViews()
-        val line = row().apply { orientation = LinearLayout.HORIZONTAL }
+        val line = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
         filters.forEach { (key, label) ->
             val selected = (key == "ALL" && filter == null) || key == filter
             line.addView(tab(label, selected) {
@@ -53,7 +58,12 @@ class CorrectionRequestsActivity : BaseScreenActivity() {
                 load()
             })
         }
-        tabs.addView(line)
+        val scroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            addView(line)
+        }
+        tabs.addView(scroll)
     }
 
     private fun load() {
@@ -102,14 +112,16 @@ class CorrectionRequestsActivity : BaseScreenActivity() {
             13f, "#334155"
         ).apply { setPadding(0, dp(4), 0, 0) })
         if (!item.reason.isNullOrBlank()) {
-            c.addView(txt("Reason: ${item.reason}", 13f, "#334155"))
+            c.addView(txt("Reason: ${item.reason}", 13f, "#334155").apply {
+                setPadding(0, 0, 0, dp(12))
+            })
         }
         if (!item.decisionNote.isNullOrBlank()) {
             c.addView(txt("Note: ${item.decisionNote}", 12f, "#64748B"))
         }
 
         if (status == "PENDING") {
-            val actions = row()
+            val actions = row().apply { setPadding(0, dp(8), 0, 0) }
             actions.addView(button("Approve", "#16A34A") { decide(item, true) })
             actions.addView(button("Reject", "#DC2626", filled = false) { decide(item, false) })
             c.addView(actions)
@@ -150,9 +162,11 @@ class CorrectionRequestsActivity : BaseScreenActivity() {
         val token = accessToken() ?: return
         lifecycleScope.launch {
             try {
-                val response = RetrofitClient.apiService.decideCorrection(
-                    "Bearer $token", id, DecisionRequest(approve, note)
-                )
+                val response = withLoader("Saving decision…") {
+                    RetrofitClient.apiService.decideCorrection(
+                        "Bearer $token", id, DecisionRequest(approve, note)
+                    )
+                }
                 if (response.code() == 401) {
                     sessionExpired()
                     return@launch

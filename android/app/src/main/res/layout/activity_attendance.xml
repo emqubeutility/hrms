@@ -189,23 +189,34 @@
         </ScrollView>
     </LinearLayout>
 
-    <!-- Navigation drawer: account header + menu -->
-    <!-- Drawer panel: menu scrolls in the middle, Logout stays pinned at the bottom -->
+    <!-- Navigation drawer -->
     <LinearLayout
         android:layout_width="304dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:orientation="vertical"
+        android:fitsSystemWindows="true"
         android:background="#FFFFFF">
 
-        <com.google.android.material.navigation.NavigationView
-            android:id="@+id/navView"
+        <include
+            android:id="@+id/navHeaderView"
+            layout="@layout/nav_header" />
+
+        <ScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:background="#FFFFFF"
-            android:fitsSystemWindows="true"
-            app:headerLayout="@layout/nav_header" />
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/navMenuContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp" />
+
+        </ScrollView>
 
         <View
             android:layout_width="match_parent"

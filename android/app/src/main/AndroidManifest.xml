@@ -38,6 +38,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".MyCorrectionRequestsActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".AttendanceReportsActivity"
             android:exported="false" />
 

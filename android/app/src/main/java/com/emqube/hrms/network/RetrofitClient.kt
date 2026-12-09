@@ -7,7 +7,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 object RetrofitClient {
 
     private const val BASE_URL =
-        "http://192.168.10.39:3000/api/v1/"
+        "http://192.168.10.41:3000/api/v1/"
 
     val instance: Retrofit by lazy {
         Retrofit.Builder()

@@ -10,7 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.view.Menu
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -34,8 +34,8 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.navigation.NavigationView
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.tasks.await
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -45,7 +45,8 @@ import java.util.Locale
 class AttendanceActivity : AppCompatActivity() {
 
     private lateinit var drawer: DrawerLayout
-    private lateinit var navView: NavigationView
+    private lateinit var navHeader: View
+    private lateinit var navMenuContainer: LinearLayout
     private lateinit var btnLogout: MaterialButton
     private lateinit var toolbar: MaterialToolbar
     private lateinit var tvError: TextView
@@ -65,8 +66,6 @@ class AttendanceActivity : AppCompatActivity() {
     private var busy = false
 
     private var menuNodes: List<MenuNode> = emptyList()
-    // Drawer item id -> web page it opens.
-    private val menuPages = mutableMapOf<Int, String>()
 
     private val locationClient by lazy {
         LocationServices.getFusedLocationProviderClient(this)
@@ -96,7 +95,8 @@ class AttendanceActivity : AppCompatActivity() {
         setContentView(R.layout.activity_attendance)
 
         drawer = findViewById(R.id.drawerLayout)
-        navView = findViewById(R.id.navView)
+        navHeader = findViewById(R.id.navHeaderView)
+        navMenuContainer = findViewById(R.id.navMenuContainer)
         toolbar = findViewById(R.id.toolbar)
         tvError = findViewById(R.id.tvError)
         tvDate = findViewById(R.id.tvDate)
@@ -112,17 +112,6 @@ class AttendanceActivity : AppCompatActivity() {
 
         toolbar.setNavigationIcon(R.drawable.ic_menu_hamburger)
         toolbar.setNavigationOnClickListener { drawer.openDrawer(GravityCompat.START) }
-
-        navView.setNavigationItemSelectedListener { item ->
-            drawer.closeDrawer(GravityCompat.START)
-            when (item.itemId) {
-                ID_ATTENDANCE -> Unit
-                else -> menuPages[item.itemId]?.let { page ->
-                    openPage(page, item.title?.toString().orEmpty())
-                }
-            }
-            true
-        }
 
         btnLogout = findViewById(R.id.btnLogout)
         btnLogout.setOnClickListener {
@@ -192,7 +181,7 @@ class AttendanceActivity : AppCompatActivity() {
         lifecycleScope.launch {
             try {
                 if (!refreshToken.isNullOrEmpty()) {
-                    RetrofitClient.apiService.logout(refreshToken)
+                    withLoader("Signing out…") { RetrofitClient.apiService.logout(refreshToken) }
                 }
             } catch (e: Exception) {
                 // Still sign out on this device when the server cannot be reached.
@@ -228,10 +217,9 @@ class AttendanceActivity : AppCompatActivity() {
 
         toolbar.subtitle = name
 
-        val header = navView.getHeaderView(0)
-        header.findViewById<TextView>(R.id.tvNavInitials).text = initialsOf(name)
-        header.findViewById<TextView>(R.id.tvNavName).text = name
-        header.findViewById<TextView>(R.id.tvNavRole).text = role
+        navHeader.findViewById<TextView>(R.id.tvNavInitials).text = initialsOf(name)
+        navHeader.findViewById<TextView>(R.id.tvNavName).text = name
+        navHeader.findViewById<TextView>(R.id.tvNavRole).text = role
     }
 
     private fun initialsOf(name: String): String {
@@ -259,48 +247,164 @@ class AttendanceActivity : AppCompatActivity() {
     }
 
     /**
-     * Rebuilds the drawer from the menu tree the web sidebar uses, limited to attendance and
-     * leave pages. "Mark attendance" is always present; Logout is a pinned button below the menu.
+     * Rebuilds the drawer as a custom accordion. The "Time & Attendance" section is always
+     * shown first. Additional sections from the RBAC menu appear below if the server grants them.
      */
     private fun renderDrawerMenu() {
-        val menu = navView.menu
-        menu.clear()
-        menuPages.clear()
+        navMenuContainer.removeAllViews()
 
-        menu.add(Menu.NONE, ID_ATTENDANCE, 0, "Mark attendance").apply {
-            isCheckable = true
-            isChecked = true
-        }
+        // Hardcoded entries always shown at the top of the Time & Attendance section
+        val hardcodedAttendance: List<Pair<String, (() -> Unit)?>> = listOf(
+            "Mark Attendance" to null,
+            "My Attendance" to { startActivity(Intent(this, MyAttendanceActivity::class.java)) }
+        )
 
-        var order = 1
+        var attendanceSectionRendered = false
+
         for (node in menuNodes.sortedBy { it.displayOrder ?: 0 }) {
-            // A node with allowed children is a group (like the web accordion), even if it also has a page.
-            val children = node.children.orEmpty()
+            val isAttendanceNode = node.name.orEmpty().contains("attendance", ignoreCase = true)
+            val allowed = node.children.orEmpty()
                 .filter { val p = it.pageUrl; !p.isNullOrBlank() && isAllowedPage(p) }
-            if (children.isNotEmpty()) {
-                val group = menu.addSubMenu(Menu.NONE, Menu.NONE, order++, node.name.orEmpty())
-                var childOrder = 0
-                for (child in children) {
-                    addPageItem(group, MENU_ID_BASE + child.id, childOrder++, child.name.orEmpty(), child.pageUrl.orEmpty())
+
+            if (isAttendanceNode && !attendanceSectionRendered) {
+                // Merge hardcoded items + RBAC items into one section
+                val merged = hardcodedAttendance + allowed.map { child ->
+                    child.name.orEmpty() to { openPage(child.pageUrl.orEmpty(), child.name.orEmpty()) }
                 }
+                addSection(
+                    title = "Time & Attendance",
+                    children = merged,
+                    startExpanded = true,
+                    addTopDivider = false
+                )
+                attendanceSectionRendered = true
+            } else if (allowed.isNotEmpty()) {
+                addSection(
+                    title = node.name.orEmpty(),
+                    children = allowed.map { child ->
+                        child.name.orEmpty() to { openPage(child.pageUrl.orEmpty(), child.name.orEmpty()) }
+                    },
+                    startExpanded = false,
+                    addTopDivider = true
+                )
             } else {
                 val page = node.pageUrl
                 if (!page.isNullOrBlank() && isAllowedPage(page)) {
-                    addPageItem(menu, MENU_ID_BASE + node.id, order++, node.name.orEmpty(), page)
+                    addDivider()
+                    addFlatItem(node.name.orEmpty()) { openPage(page, node.name.orEmpty()) }
                 }
             }
         }
 
+        // If RBAC returned no attendance node (e.g. employee role), show the hardcoded section alone
+        if (!attendanceSectionRendered) {
+            addSection(
+                title = "Time & Attendance",
+                children = hardcodedAttendance,
+                startExpanded = true,
+                addTopDivider = false
+            )
+        }
     }
 
-    /** Only attendance and leave pages appear in the drawer; the attendance page itself is the fixed first entry. */
+    private fun addSection(
+        title: String,
+        children: List<Pair<String, (() -> Unit)?>>,
+        startExpanded: Boolean,
+        addTopDivider: Boolean
+    ) {
+        if (addTopDivider) addDivider()
+
+        val childContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (startExpanded) View.VISIBLE else View.GONE
+        }
+
+        val chevron = TextView(this).apply {
+            text = if (startExpanded) "▾" else "▸"
+            textSize = 16f
+            setTextColor(Color.parseColor("#64748B"))
+            gravity = android.view.Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(28), LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(20), dp(14), dp(16), dp(14))
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            val tv = TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+            setBackgroundResource(tv.resourceId)
+        }
+        header.addView(TextView(this).apply {
+            text = title
+            textSize = 14f
+            setTextColor(Color.parseColor("#1E293B"))
+            setTypeface(null, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        header.addView(chevron)
+        header.setOnClickListener {
+            val expanding = childContainer.visibility == View.GONE
+            childContainer.visibility = if (expanding) View.VISIBLE else View.GONE
+            chevron.text = if (expanding) "▾" else "▸"
+        }
+
+        for ((label, action) in children) {
+            childContainer.addView(TextView(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(Color.parseColor("#475569"))
+                setPadding(dp(36), dp(12), dp(20), dp(12))
+                isClickable = true
+                isFocusable = true
+                val tv = TypedValue()
+                theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+                setBackgroundResource(tv.resourceId)
+                setOnClickListener {
+                    drawer.closeDrawer(GravityCompat.START)
+                    action?.invoke()
+                }
+            })
+        }
+
+        navMenuContainer.addView(header)
+        navMenuContainer.addView(childContainer)
+    }
+
+    private fun addFlatItem(label: String, action: () -> Unit) {
+        navMenuContainer.addView(TextView(this).apply {
+            text = label
+            textSize = 14f
+            setTextColor(Color.parseColor("#475569"))
+            setPadding(dp(20), dp(14), dp(20), dp(14))
+            isClickable = true
+            isFocusable = true
+            val tv = TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackground, tv, true)
+            setBackgroundResource(tv.resourceId)
+            setOnClickListener {
+                drawer.closeDrawer(GravityCompat.START)
+                action()
+            }
+        })
+    }
+
+    private fun addDivider() {
+        navMenuContainer.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
+            ).apply { setMargins(dp(20), dp(4), dp(20), dp(4)) }
+            setBackgroundColor(Color.parseColor("#E2E8F0"))
+        })
+    }
+
+    /** Only attendance and leave pages appear in the drawer; hardcoded pages are excluded to avoid duplicates. */
     private fun isAllowedPage(page: String): Boolean =
-        page != ATTENDANCE_PAGE && ALLOWED_SECTIONS.any { page == it || page.startsWith("$it/") }
-
-    private fun addPageItem(target: Menu, itemId: Int, order: Int, title: String, page: String) {
-        menuPages[itemId] = page
-        target.add(Menu.NONE, itemId, order, title)
-    }
+        page != ATTENDANCE_PAGE && page != MY_ATTENDANCE_PAGE &&
+        ALLOWED_SECTIONS.any { page == it || page.startsWith("$it/") }
 
     /** Native screens for the attendance and leave pages; anything else opens in the in-app WebView. */
     private fun openPage(page: String, title: String) {
@@ -479,20 +583,24 @@ class AttendanceActivity : AppCompatActivity() {
             hideError()
 
             val coordinates =
-                if (attendance.settings.gpsRequirement != "OFF") getCoordinates() else null
+                if (attendance.settings.gpsRequirement != "OFF") {
+                    withLoader("Getting your location…") { getCoordinates() }
+                } else null
 
             if (attendance.settings.gpsRequirement == "REQUIRED" && coordinates.isNullOrEmpty()) {
                 showError("Your location is required. Please enable GPS and try again.")
                 return
             }
 
-            val response = RetrofitClient.apiService.markAttendance(
-                "Bearer $token",
-                MarkAttendanceRequest(
-                    coordinates = coordinates,
-                    mood = if (attendance.next == "IN") mood else null
+            val response = withLoader("Marking ${attendance.next}…") {
+                RetrofitClient.apiService.markAttendance(
+                    "Bearer $token",
+                    MarkAttendanceRequest(
+                        coordinates = coordinates,
+                        mood = if (attendance.next == "IN") mood else null
+                    )
                 )
-            )
+            }
 
             if (response.code() == 401) {
                 sessionExpired()
@@ -535,10 +643,13 @@ class AttendanceActivity : AppCompatActivity() {
         }
 
         return try {
-            val location = locationClient.getCurrentLocation(
-                Priority.PRIORITY_HIGH_ACCURACY,
-                CancellationTokenSource().token
-            ).await()
+            // GPS can take a long time indoors. Stop waiting after a while so the punch is not stuck.
+            val location = withTimeoutOrNull(LOCATION_TIMEOUT_MS) {
+                locationClient.getCurrentLocation(
+                    Priority.PRIORITY_HIGH_ACCURACY,
+                    CancellationTokenSource().token
+                ).await()
+            }
 
             if (location == null) {
                 setLocationNote("Could not get your location. Turn on GPS and try again.")
@@ -634,9 +745,8 @@ class AttendanceActivity : AppCompatActivity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
-        private const val ID_ATTENDANCE = 1
-        private const val MENU_ID_BASE = 1000
         private const val ATTENDANCE_PAGE = "/attendance/mark"
+        private const val LOCATION_TIMEOUT_MS = 15_000L
         private const val MY_ATTENDANCE_PAGE = "/attendance/my"
         private val ALLOWED_SECTIONS = listOf("/attendance", "/leave")
 
@@ -655,7 +765,7 @@ class AttendanceActivity : AppCompatActivity() {
         private val RED = Color.parseColor("#DC2626")
         private val MOOD_ICON = mapOf("Happy" to "😊", "OK" to "😐", "Sad" to "😞")
         private val DATE_FORMAT = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ENGLISH)
-        private val CLOCK_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ENGLISH)
-        private val TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
+        private val CLOCK_FORMAT = DateTimeFormatter.ofPattern("h:mm:ss a", Locale.ENGLISH)
+        private val TIME_FORMAT = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
     }
 }

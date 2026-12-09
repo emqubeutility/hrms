@@ -519,7 +519,7 @@ export class AttendanceService {
       const m = localParts(d, tz).minutes;
       return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     };
-    return rows.map((r) => {
+    const mapped = rows.map((r) => {
       const tz = zones.get(r.employeeId) ?? 'UTC';
       return {
         ...this.present(r, approval),
@@ -531,6 +531,46 @@ export class AttendanceService {
         employeeName: [r.employee.profile.name, r.employee.profile.lastName].filter(Boolean).join(' '),
       };
     });
+
+    // For the employee's own view, fill every calendar day in the range so days with no punch
+    // still appear in the list (shown as not marked).
+    if (scope === 'me') {
+      const markedDates = new Set(mapped.map((r) => r.date));
+      const today = toIsoDate(new Date());
+      const filler: typeof mapped = [];
+      const cur = new Date(from);
+      while (cur <= to) {
+        const iso = toIsoDate(cur);
+        if (!markedDates.has(iso) && iso <= today) {
+          filler.push({
+            id: null as unknown as string,
+            employeeId: mapped[0]?.employeeId ?? 0,
+            date: iso,
+            statusCode: null as unknown as string,
+            statusName: 'Not marked',
+            statusColor: '#94A3B8',
+            isPresent: false,
+            firstInAt: null,
+            lastOutAt: null,
+            lateMinutes: 0,
+            workedMinutes: null,
+            approved: false,
+            source: 'NONE',
+            remarks: null,
+            hasCompOff: false,
+            timeZone: mapped[0]?.timeZone ?? 'UTC',
+            inLocal: null,
+            outLocal: null,
+            employeeCode: mapped[0]?.employeeCode ?? '',
+            employeeName: mapped[0]?.employeeName ?? '',
+          });
+        }
+        cur.setDate(cur.getDate() + 1);
+      }
+      return [...mapped, ...filler].sort((a, b) => b.date.localeCompare(a.date));
+    }
+
+    return mapped;
   }
 
   /** Timezone of each employee (branch override, then country default), for showing local times. */

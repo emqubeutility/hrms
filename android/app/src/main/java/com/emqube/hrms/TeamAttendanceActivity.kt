@@ -150,93 +150,210 @@ class TeamAttendanceActivity : BaseScreenActivity() {
         if (!::controls.isInitialized) return
         controls.removeAllViews()
 
-        val head = row()
+        // ---- Row 1: subtitle + optional "Add or correct" button ----
+        val head = row().apply { setPadding(0, 0, 0, dp(12)) }
         head.addView(txt(
-            if (isHr) "Everyone in your branches. HR can correct any day or add a missing one."
-            else "The people who report to you. You can approve or correct days that are not approved yet.",
+            if (isHr) "Every one in your branches. HR can correct any day or odd a missing one."
+            else "The people who report to you. Approve or correct days not yet approved.",
             13f, "#64748B"
         ).grow())
-        if (isHr) head.addView(button("+ Add or correct a day") { openAddDay() })
+        if (isHr) {
+            head.addView(TextView(this).apply {
+                text = "+ Add or correct a day"
+                textSize = 13f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(8).toFloat()
+                    setColor(Color.parseColor("#2563EB"))
+                }
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { marginStart = dp(10) }
+                setOnClickListener { openAddDay() }
+            })
+        }
         controls.addView(head)
 
-        val card = card()
-
-        // Month switcher
-        val monthRow = row()
-        monthRow.addView(button("←", "#334155", filled = false) { shiftMonth(-1) })
-        monthRow.addView(txt(month.atDay(1).format(monthFormat), 15f, "#1E293B", bold = true).apply {
+        // ---- Row 2: month navigator ----
+        val monthRow = row().apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, 0, 0, dp(14)) }
+        val navBtn = { label: String, onClick: () -> Unit ->
+            TextView(this).apply {
+                text = label
+                textSize = 18f
+                setTextColor(Color.parseColor("#64748B"))
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(8).toFloat()
+                    setColor(Color.parseColor("#F1F5F9"))
+                }
+                setOnClickListener { onClick() }
+            }
+        }
+        monthRow.addView(navBtn("‹") { shiftMonth(-1) })
+        monthRow.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-        }.grow())
-        monthRow.addView(button("→", "#334155", filled = false) { shiftMonth(1) })
-        card.addView(monthRow)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            addView(TextView(this@TeamAttendanceActivity).apply {
+                text = "📅  "
+                textSize = 15f
+            })
+            addView(txt(month.atDay(1).format(monthFormat), 16f, "#1E293B", bold = true).apply {
+                gravity = Gravity.CENTER
+            })
+        })
+        monthRow.addView(navBtn("›") { shiftMonth(1) })
+        controls.addView(monthRow)
 
-        // All days / Pending approval
+        // ---- Row 3: All days / Pending approval pill tabs ----
         val pendingCount = rows.count { it.approved == false }
-        val tabs = row()
-        tabs.addView(tab("All days", !pendingOnly) { pendingOnly = false; renderControls(); renderTable() })
-        tabs.addView(tab("Pending approval ($pendingCount)", pendingOnly) { pendingOnly = true; renderControls(); renderTable() })
-        card.addView(tabs)
+        val tabsRow = row().apply { setPadding(0, 0, 0, dp(14)) }
+        tabsRow.addView(pendingPillTab("All days", !pendingOnly) { pendingOnly = false; renderControls(); renderTable() })
+        tabsRow.addView(pendingPillTab("Pending approval ($pendingCount)", pendingOnly) { pendingOnly = true; renderControls(); renderTable() })
+        controls.addView(tabsRow)
 
-        // Employee and status pickers
-        val pickers = row()
-        pickers.addView(filterButton(
+        // ---- Filter card ----
+        val filterCard = card()
+
+        // Row: Employees | Status
+        val pickersRow = row()
+        pickersRow.addView(labeledPicker(
             label = "Employees",
-            value = if (empFilter.isEmpty()) "All employees" else "${empFilter.size} selected"
+            value = if (empFilter.isEmpty()) "All employees" else "${empFilter.size} selected",
+            icon = "👥"
         ) { pickEmployees() })
-        pickers.addView(filterButton(
+        pickersRow.addView(labeledPicker(
             label = "Status",
-            value = if (statusFilter.isEmpty()) "Any status" else "${statusFilter.size} selected"
+            value = if (statusFilter.isEmpty()) "Any status" else "${statusFilter.size} selected",
+            icon = "≡"
         ) { pickStatuses() })
-        card.addView(pickers)
+        filterCard.addView(pickersRow)
 
-        // Day range within the month
-        val range = row()
-        range.addView(fieldLabel("From day"))
-        range.addView(dateField(dayFrom ?: month.atDay(1), month.atDay(1), month.atEndOfMonth()) {
-            dayFrom = it
-            renderControls()
-            renderTable()
-        }.grow())
-        range.addView(txt("  to  ", 13f, "#64748B"))
-        range.addView(dateField(dayTo ?: month.atEndOfMonth(), month.atDay(1), month.atEndOfMonth()) {
-            dayTo = it
-            renderControls()
-            renderTable()
-        }.grow())
-        card.addView(range)
+        // Row: From day | To day
+        val rangeRow = row().apply {
+            (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(10)
+        }
+        val fromCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { marginEnd = dp(8) }
+        }
+        fromCol.addView(txt("From day", 11f, "#64748B").apply { setPadding(0, 0, 0, dp(3)) })
+        fromCol.addView(dateField(dayFrom ?: month.atDay(1), month.atDay(1), month.atEndOfMonth()) {
+            dayFrom = it; renderControls(); renderTable()
+        })
+        rangeRow.addView(fromCol)
+        val toCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        toCol.addView(txt("To day", 11f, "#64748B").apply { setPadding(0, 0, 0, dp(3)) })
+        toCol.addView(dateField(dayTo ?: month.atEndOfMonth(), month.atDay(1), month.atEndOfMonth()) {
+            dayTo = it; renderControls(); renderTable()
+        })
+        rangeRow.addView(toCol)
+        filterCard.addView(rangeRow)
 
-        // Quick checks
-        val only = row()
-        only.addView(txt("Only", 12f, "#64748B", bold = true))
-        only.addView(tab("Late", onlyLate) { onlyLate = !onlyLate; renderControls(); renderTable() })
-        only.addView(tab("Missing OUT", onlyMissingOut) { onlyMissingOut = !onlyMissingOut; renderControls(); renderTable() })
-        only.addView(tab("Comp off given", onlyCompOff) { onlyCompOff = !onlyCompOff; renderControls(); renderTable() })
-        card.addView(only)
+        // Row: "Only" quick-filter chips
+        val onlyRow = row().apply {
+            (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(10)
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        onlyRow.addView(txt("Only", 12f, "#64748B").apply {
+            setPadding(0, 0, dp(8), 0)
+        })
+        onlyRow.addView(onlyChip("Late", onlyLate) { onlyLate = !onlyLate; renderControls(); renderTable() })
+        onlyRow.addView(onlyChip("Missing OUT", onlyMissingOut) { onlyMissingOut = !onlyMissingOut; renderControls(); renderTable() })
+        onlyRow.addView(onlyChip("Comp off given", onlyCompOff) { onlyCompOff = !onlyCompOff; renderControls(); renderTable() })
+        filterCard.addView(onlyRow)
 
-        // Count and clear
-        val footer = row()
-        if (filtersOn()) footer.addView(action("Clear all") { clearFilters(); renderControls(); renderTable() })
-        footer.addView(txt(
-            if (rows.isEmpty()) "" else "Showing ${visibleRows().size} of ${rows.size} days",
-            12f, "#64748B"
-        ).apply { gravity = Gravity.END }.grow())
-        card.addView(footer)
+        // Count / clear row
+        if (filtersOn() || rows.isNotEmpty()) {
+            val footerRow = row().apply { (layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(8) }
+            if (filtersOn()) footerRow.addView(action("Clear all") { clearFilters(); renderControls(); renderTable() })
+            footerRow.addView(txt(
+                if (rows.isEmpty()) "" else "Showing ${visibleRows().size} of ${rows.size} days",
+                12f, "#64748B"
+            ).apply { gravity = Gravity.END }.grow())
+            filterCard.addView(footerRow)
+        }
 
-        controls.addView(card)
+        controls.addView(filterCard)
     }
 
-    /** A labelled picker button: shows the label and the current choice. */
-    private fun filterButton(label: String, value: String, onClick: () -> Unit): TextView =
-        txt("$label: $value", 13f, "#1E293B", bold = true).apply {
-            setPadding(dp(12), dp(10), dp(12), dp(10))
+    /** Filled (blue) or outline pill for the All days / Pending tabs. */
+    private fun pendingPillTab(label: String, active: Boolean, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 13f
+            setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            setTextColor(Color.parseColor(if (active) "#FFFFFF" else "#334155"))
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(20).toFloat()
+                if (active) setColor(Color.parseColor("#2563EB"))
+                else {
+                    setColor(Color.WHITE)
+                    setStroke(dp(1), Color.parseColor("#CBD5E1"))
+                }
+            }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { marginEnd = dp(8) }
+            setOnClickListener { onClick() }
+        }
+
+    /** Labelled dropdown-style picker with icon and ▾. */
+    private fun labeledPicker(label: String, value: String, icon: String, onClick: () -> Unit): LinearLayout {
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { marginEnd = dp(8) }
+        }
+        col.addView(txt(label, 11f, "#64748B").apply { setPadding(0, 0, 0, dp(3)) })
+        val picker = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(10), dp(10), dp(10))
             background = GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
                 cornerRadius = dp(8).toFloat()
                 setColor(Color.WHITE)
                 setStroke(dp(1), Color.parseColor("#CBD5E1"))
             }
+            setOnClickListener { onClick() }
+        }
+        picker.addView(txt("$icon  ", 13f, "#64748B"))
+        picker.addView(txt(value, 13f, "#1E293B").apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                .apply { setMargins(0, dp(8), dp(8), 0) }
+        })
+        picker.addView(txt("  ▾", 13f, "#64748B"))
+        col.addView(picker)
+        return col
+    }
+
+    /** Outline chip for "Only" quick filters; fills blue when active. */
+    private fun onlyChip(label: String, active: Boolean, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            text = label
+            textSize = 12f
+            setTypeface(null, if (active) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            setTextColor(Color.parseColor(if (active) "#2563EB" else "#334155"))
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(16).toFloat()
+                setColor(if (active) Color.parseColor("#EFF6FF") else Color.WHITE)
+                setStroke(dp(1), Color.parseColor(if (active) "#2563EB" else "#CBD5E1"))
+            }
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { marginEnd = dp(8) }
             setOnClickListener { onClick() }
         }
 
@@ -300,10 +417,13 @@ class TeamAttendanceActivity : BaseScreenActivity() {
         })
         shown.forEach { table.addView(dataRow(it)) }
 
-        results.addView(HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
+        val tableScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = true
+            isScrollbarFadingEnabled = false
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             addView(table)
-        })
+        }
+        results.addView(tableScroll)
         results.addView(txt("Approve accepts a day as it is. Edit changes its times, status or comp off.", 12f, "#64748B").apply {
             setPadding(0, dp(8), 0, 0)
         })
@@ -474,7 +594,9 @@ class TeamAttendanceActivity : BaseScreenActivity() {
         val token = accessToken() ?: return
         lifecycleScope.launch {
             try {
-                val response = RetrofitClient.apiService.editAttendance("Bearer $token", employeeId, date, body)
+                val response = withLoader("Saving…") {
+                    RetrofitClient.apiService.editAttendance("Bearer $token", employeeId, date, body)
+                }
                 if (response.code() == 401) {
                     sessionExpired()
                     return@launch
