@@ -14,16 +14,15 @@ const call = async (method, path, user, body) => {
 const why = (b) => JSON.stringify(b.message ?? b.error ?? b).slice(0, 160);
 // [who, type code, from, to, what happens next]
 const PLAN = [
-  ['ea-320', 'AL', '2026-12-17', '2026-12-18', 'pending'],
-  ['ea-318', 'AL', '2026-12-23', '2026-12-24', 'approve'],
-  ['ea-352', 'AL', '2026-12-29', '2026-12-31', 'approve'],
   ['ea-316', 'STUDY', '2027-01-04', '2027-01-05', 'approve'],
-  ['ea-320', 'STUDY', '2027-01-11', '2027-01-12', 'reject'],
   ['ed-681', 'AL', '2027-01-18', '2027-01-19', 'manager'],
-  ['ea-318', 'AL', '2027-01-20', '2027-01-22', 'pending'],
-  ['ea-352', 'STUDY', '2027-01-25', '2027-01-25', 'pending'],
   ['ea-315', 'AL', '2027-01-28', '2027-01-28', 'pending'],
-  ['ea-320', 'AL', '2027-02-01', '2027-02-02', 'cancel'],
+  ['ed-681', 'AL', '2026-12-23', '2026-12-24', 'pending'],
+  ['ed-681', 'AL', '2027-02-08', '2027-02-09', 'reject'],
+  ['ea-316', 'AL', '2026-12-29', '2026-12-31', 'approve'],
+  ['ea-316', 'AL', '2027-02-15', '2027-02-16', 'pending'],
+  ['ea-315', 'STUDY', '2027-01-11', '2027-01-12', 'approve'],
+  ['ea-315', 'AL', '2027-02-22', '2027-02-23', 'cancel'],
 ];
 (async () => {
   const types = (await call('GET', '/leave/types', 'ea-315')).body.data;
