@@ -16,13 +16,16 @@ export default function LeaveDocumentsModal({
   canManage,
   onChanged,
   onClose,
+  inline = false,
 }: {
   applicationId: number;
   title: string;
   canManage: boolean;
   /** Called after a document is added or removed, so the list behind can refresh its counts. */
   onChanged?: () => void;
-  onClose: () => void;
+  onClose?: () => void;
+  /** Show as a section inside another popup instead of opening its own. */
+  inline?: boolean;
 }) {
   const [docs, setDocs] = useState<LeaveDocument[] | null>(null);
   const [error, setError] = useState('');
@@ -76,7 +79,9 @@ export default function LeaveDocumentsModal({
 
   return (
     <>
-      <Modal title="Documents" subtitle={title} size="md" busy={busy} onClose={onClose}>
+      {(() => {
+        const body = (
+          <>
         {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
 
         {docs === null ? (
@@ -113,7 +118,19 @@ export default function LeaveDocumentsModal({
             />
           </label>
         )}
-      </Modal>
+          </>
+        );
+        return inline ? (
+          <div>
+            <p className="lab">Documents</p>
+            {body}
+          </div>
+        ) : (
+          <Modal title="Documents" subtitle={title} size="md" busy={busy} onClose={onClose ?? (() => {})}>
+            {body}
+          </Modal>
+        );
+      })()}
 
       {viewing && (
         <DocumentViewer

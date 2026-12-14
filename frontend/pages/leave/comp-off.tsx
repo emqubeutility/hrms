@@ -1,12 +1,9 @@
-import React from 'react';
-import CompOffList from '../../components/leave/CompOffList';
+import { useEffect } from 'react';
+import { useRouter } from 'next/router';
 
-/** Leave Management > My comp off: the comp off the person has earned, and when each runs out. */
+/** My comp off was removed (the balance is on My leave); this keeps saved links working. */
 export default function MyCompOffPage() {
-  return (
-    <div className="space-y-5">
-      <h2 className="text-2xl font-bold text-gray-900">My comp off</h2>
-      <CompOffList scope="me" />
-    </div>
-  );
+  const router = useRouter();
+  useEffect(() => { router.replace('/leave/my'); }, [router]);
+  return null;
 }

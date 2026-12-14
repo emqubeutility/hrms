@@ -150,6 +150,8 @@ const json = (b: unknown) => JSON.stringify(b);
 export const getLeaveTypes = () => request<LeaveType[]>('/leave/types');
 /** Apply for leave: only the types that apply to my own country. */
 export const getMyLeaveTypes = () => request<LeaveType[]>('/leave/types?scope=mine');
+/** The types that can be chosen while editing this application. */
+export const getEditTypes = (applicationId: number) => request<LeaveType[]>(`/leave/applications/${applicationId}/types`);
 export const getMyBalances = () => request<LeaveBalance[]>('/leave/balances');
 export interface CompOffRow {
   id: number;
@@ -170,7 +172,7 @@ export interface CompOffRow {
 }
 export const getCompOff = (scope: 'me' | 'team') => request<CompOffRow[]>(`/leave/comp-off?scope=${scope}`);
 export const getBalancesOf = (employeeId: number) => request<LeaveBalance[]>(`/leave/balances/${employeeId}`);
-export const previewLeave = (p: LeaveRequestPayload) => request<LeavePreview>('/leave/preview', { method: 'POST', body: json(p) });
+export const previewLeave = (p: LeaveRequestPayload, editing?: number) => request<LeavePreview>(`/leave/preview${editing ? `?editing=${editing}` : ''}`, { method: 'POST', body: json(p) });
 export const applyLeave = (p: LeaveRequestPayload) => request<LeaveApplication>('/leave/applications', { method: 'POST', body: json(p), silent: true });
 /** Edits a leave that is still waiting for a decision (the server checks it again). */
 export const updateLeave = (id: number, p: LeaveRequestPayload) => request<LeaveApplication>(`/leave/applications/${id}`, { method: 'PUT', body: json(p), silent: true });

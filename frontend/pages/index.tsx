@@ -7,6 +7,7 @@ import { DashboardSummary, Insights, NotificationItem, TrendPoint, getAttendance
 import { fmtDays } from '../lib/leave-api';
 import AttendanceChart, { ChartRange } from '../components/dashboard/AttendanceChart';
 import LeaveRequests from '../components/dashboard/LeaveRequests';
+import ProDashboard from '../components/dashboard/ProDashboard';
 import { Activity, Celebrations, Departments, Exceptions, ExpiringDocuments, Kpi, LeaveBalance, NotBuilt, Onboarding, OutToday, QuickAction, QuickActions, TodayAttendance } from '../components/dashboard/widgets';
 import { Card, Failed, Skeleton, shortDate } from '../components/dashboard/ui';
 
@@ -33,6 +34,7 @@ export default function DashboardPage() {
   const [notes, setNotes] = useState<NotificationItem[]>([]);
   const [health, setHealth] = useState<Health>('checking');
   const [now, setNow] = useState<Date | null>(null);
+  const isPro = user?.userTypeId === UserType.PRO;
 
   const loadSummary = useCallback(() => {
     setDashFailed(false);
@@ -62,14 +64,14 @@ export default function DashboardPage() {
       return;
     }
     loadSummary();
-    loadInsights();
+    if (!isPro) loadInsights();
     getNotifications().then((r) => setNotes(r.data)).catch(() => {});
     request('/health/ready').then(() => setHealth('ok')).catch(() => setHealth('down'));
-  }, [isAuthenticated, isLoading, router, loadSummary, loadInsights]);
+  }, [isAuthenticated, isLoading, isPro, router, loadSummary, loadInsights]);
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) loadTrend();
-  }, [isAuthenticated, isLoading, loadTrend]);
+    if (!isLoading && isAuthenticated && !isPro) loadTrend();
+  }, [isAuthenticated, isLoading, isPro, loadTrend]);
 
   if (isLoading || !isAuthenticated) return <Skeleton rows={6} />;
 
@@ -112,6 +114,8 @@ export default function DashboardPage() {
           </div>
           <Card title="Loading"><Skeleton rows={4} /></Card>
         </>
+      ) : dash.pro ? (
+        <ProDashboard data={dash.pro} today={dash.today} />
       ) : (
         <>
           <div className="ph-stats">

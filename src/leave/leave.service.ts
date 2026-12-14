@@ -71,6 +71,28 @@ export class LeaveService {
     if (!me || target?.reportingToId !== me.id) throw new ForbiddenException('You can only decide leave for your own team');
   }
 
+  /**
+   * A waiting application the caller may change: their own, or one they may decide (HR in their branches, or the
+   * employee's manager). Once the manager has approved, only HR may still change it.
+   */
+  private async editable(user: CurrentUserPayload, id: number) {
+    const app = await this.prisma.leaveApplication.findUnique({ where: { id }, include: { employee: { select: { profileId: true } } } });
+    if (!app) throw new NotFoundException('Application not found');
+    const own = app.employee.profileId === user.profileId;
+    if (!own) await this.assertMayDecide(user, app.employeeId);
+    if (app.status !== 'PENDING' && !(app.status === 'MANAGER_APPROVED' && HR_TYPES.includes(user.userTypeId))) {
+      throw new ConflictException('Only leave that is waiting for a decision can be edited');
+    }
+    return { app, own };
+  }
+
+  /** The leave types that fit the employee of an application being edited (their country). */
+  async editCountry(user: CurrentUserPayload, id: number): Promise<string | undefined> {
+    const { app } = await this.editable(user, id);
+    const [fact] = await this.entitlement.facts([app.employeeId]);
+    return fact?.countryCode ?? undefined;
+  }
+
   /* ------------------------------------------------------------------ day calculation */
 
   /** Day kinds for a range plus a margin each side, from the roster and the holiday calendar. */
@@ -108,8 +130,15 @@ export class LeaveService {
   /* ------------------------------------------------------------------ balances */
 
   private async creditsOf(employeeId: number, leaveTypeId: number, asOf = today()) {
-    const rows = await this.prisma.leaveCredit.findMany({ where: { employeeId, leaveTypeId, remaining: { gt: 0 }, OR: [{ expiresOn: null }, { expiresOn: { gte: parseIsoDate(asOf)! } }] }, orderBy: [{ expiresOn: 'asc' }, { id: 'asc' }] });
-    return rows.map((c) => ({ id: c.id, remaining: num(c.remaining), expiresOn: c.expiresOn ? toIsoDate(c.expiresOn) : null }));
+    return (await this.creditsByType(employeeId, [leaveTypeId], asOf)).get(leaveTypeId) ?? [];
+  }
+
+  /** Usable credits (something left, not expired) for several leave types at once, oldest expiry first. */
+  private async creditsByType(employeeId: number, leaveTypeIds: number[], asOf = today()) {
+    const rows = await this.prisma.leaveCredit.findMany({ where: { employeeId, leaveTypeId: { in: leaveTypeIds }, remaining: { gt: 0 }, OR: [{ expiresOn: null }, { expiresOn: { gte: parseIsoDate(asOf)! } }] }, orderBy: [{ expiresOn: 'asc' }, { id: 'asc' }] });
+    const byType = new Map<number, Array<{ id: (typeof rows)[number]['id']; remaining: number; expiresOn: string | null }>>();
+    for (const c of rows) byType.set(c.leaveTypeId, [...(byType.get(c.leaveTypeId) ?? []), { id: c.id, remaining: num(c.remaining), expiresOn: c.expiresOn ? toIsoDate(c.expiresOn) : null }]);
+    return byType;
   }
 
   async balances(employeeId: number) {
@@ -117,9 +146,11 @@ export class LeaveService {
       this.prisma.leaveType.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }] }),
       this.prisma.leaveApplication.groupBy({ by: ['leaveTypeId'], where: { employeeId, status: { in: OPEN_STATUSES } }, _sum: { totalDays: true } }),
     ]);
+    // One query for every type's credits: asking type by type costs a database round trip each.
+    const byType = await this.creditsByType(employeeId, types.filter((t) => t.balanceTracking).map((t) => t.id));
     const out = [];
     for (const t of types) {
-      const credits = t.balanceTracking ? await this.creditsOf(employeeId, t.id) : [];
+      const credits = byType.get(t.id) ?? [];
       const balance = round2(credits.reduce((s, c) => s + c.remaining, 0));
       const pend = round2(num(pending.find((p) => p.leaveTypeId === t.id)?._sum.totalDays ?? 0));
       const next = credits.filter((c) => c.expiresOn).sort((a, b) => (a.expiresOn! < b.expiresOn! ? -1 : 1))[0];
@@ -135,12 +166,17 @@ export class LeaveService {
 
   async myBalances(user: CurrentUserPayload) {
     const employeeId = await this.myEmployeeId(user);
-    const locked = await this.lockedTypeIds(employeeId);
-    const rows = (await this.balances(employeeId)).filter((r) => !locked.has(r.leaveTypeId));
-    const country = await this.myCountry(user);
+    // Independent lookups, so they run together.
+    const [locked, all, [fact], types] = await Promise.all([
+      this.lockedTypeIds(employeeId),
+      this.balances(employeeId),
+      this.entitlement.facts([employeeId]),
+      this.prisma.leaveType.findMany({ where: { isActive: true }, select: { id: true, countryCodes: true } }),
+    ]);
+    const rows = all.filter((r) => !locked.has(r.leaveTypeId));
+    const country = fact?.countryCode;
     if (!country) return rows;
     // Hide a type that does not apply to this country, unless the employee actually holds (or is waiting on) days of it.
-    const types = await this.prisma.leaveType.findMany({ where: { id: { in: rows.map((r) => r.leaveTypeId) } }, select: { id: true, countryCodes: true } });
     const codesOf = new Map(types.map((t) => [t.id, t.countryCodes]));
     return rows.filter((r) => {
       const codes = codesOf.get(r.leaveTypeId) ?? [];
@@ -194,14 +230,15 @@ export class LeaveService {
 
   /** Leave types hidden from this employee: a step whose earlier steps still have days left, or a type for the other gender. */
   async lockedTypeIds(employeeId: number): Promise<Set<number>> {
+    const [gender, types] = await Promise.all([
+      this.genderOf(employeeId),
+      this.prisma.leaveType.findMany({ where: { isActive: true }, select: { id: true, genderRestriction: true, unlockAfterTypeIds: true } }),
+    ]);
     const locked = new Set<number>();
-    const gender = await this.genderOf(employeeId);
-    for (const t of await this.prisma.leaveType.findMany({ where: { isActive: true, genderRestriction: { not: null } }, select: { id: true, genderRestriction: true } })) {
-      if (gender !== t.genderRestriction!.trim().toLowerCase()) locked.add(t.id);
-    }
-    for (const t of await this.prisma.leaveType.findMany({ where: { isActive: true, unlockAfterTypeIds: { isEmpty: false } }, select: { id: true, unlockAfterTypeIds: true } })) {
+    for (const t of types) if (t.genderRestriction !== null && gender !== t.genderRestriction.trim().toLowerCase()) locked.add(t.id);
+    await Promise.all(types.filter((t) => t.unlockAfterTypeIds.length).map(async (t) => {
       if (await this.firstUnexhausted(employeeId, t.unlockAfterTypeIds)) locked.add(t.id);
-    }
+    }));
     return locked;
   }
 
@@ -235,10 +272,12 @@ export class LeaveService {
   }
 
   /** What an application would take, before it is sent. */
-  async preview(user: CurrentUserPayload, dto: LeaveRequestDto) {
-    const employeeId = await this.myEmployeeId(user);
-    const { type, result, noRoster } = await this.checked(employeeId, dto);
-    const available = type.balanceTracking ? await this.available(employeeId, type.id) : null;
+  async preview(user: CurrentUserPayload, dto: LeaveRequestDto, editing?: number) {
+    // While editing, count for that application's employee, and do not count it against itself (overlap, balance).
+    const target = editing ? (await this.editable(user, editing)).app : null;
+    const employeeId = target?.employeeId ?? (await this.myEmployeeId(user));
+    const { type, result, noRoster } = await this.checked(employeeId, dto, target?.id);
+    const available = type.balanceTracking ? await this.available(employeeId, type.id, target?.id) : null;
     const warnings: string[] = [];
     if (noRoster) warnings.push('You have no roster assigned, so every day is counted as a working day. Ask HR to assign your roster.');
     if (type.requiresDocument && result.totalDays > type.documentAfterDays) warnings.push(type.documentAfterDays > 0 ? `${type.name} over ${type.documentAfterDays} day(s) needs a supporting document. Attach it below before you send.` : `${type.name} needs a supporting document. Attach it below before you send.`);
@@ -271,10 +310,7 @@ export class LeaveService {
    * status are kept; the approver sees the changed request.
    */
   async update(user: CurrentUserPayload, id: number, dto: LeaveRequestDto, ip?: string) {
-    const app = await this.prisma.leaveApplication.findUnique({ where: { id }, include: { employee: { select: { profileId: true } } } });
-    if (!app) throw new NotFoundException('Application not found');
-    if (app.employee.profileId !== user.profileId) throw new ForbiddenException('You can only edit your own leave');
-    if (app.status !== 'PENDING') throw new ConflictException('Only leave that is waiting for a decision can be edited');
+    const { app, own } = await this.editable(user, id);
 
     const { type, result, from, to } = await this.checked(app.employeeId, dto, id);
     if (!type.requiresApproval) throw new BadRequestException(`${type.name} is approved as soon as it is sent, so it cannot be edited. Cancel it and apply again.`);
@@ -299,7 +335,7 @@ export class LeaveService {
         calculation: result.days as unknown as Prisma.InputJsonValue,
       },
     });
-    await this.audit.log({ actorProfileId: user.profileId, action: 'LEAVE_EDITED', entityType: 'LeaveApplication', entityId: String(id), ipAddress: ip, metadata: { type: type.code, days: result.totalDays } });
+    await this.audit.log({ actorProfileId: user.profileId, action: 'LEAVE_EDITED', entityType: 'LeaveApplication', entityId: String(id), ipAddress: ip, metadata: { type: type.code, days: result.totalDays, employeeId: app.employeeId, onBehalf: !own } });
     return this.present(await this.prisma.leaveApplication.findUniqueOrThrow({ where: { id }, include: this.include }));
   }
 

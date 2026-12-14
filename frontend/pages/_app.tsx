@@ -6,8 +6,12 @@ import { BranchProvider, useBranch } from '../lib/branch';
 import { ToastProvider } from '../lib/toast';
 import '../styles/globals.css';
 import '../styles/theme.css';
+import '../styles/employee-profile.css';
+import '../styles/attendance-mark.css';
+import '../styles/attendance-my.css';
 import '../styles/my-profile.css';
 import '../styles/employees.css';
+import '../styles/login.css';
 import '@pglejzer/datepicker-ui/index.css';
 import '../styles/date-picker.css';
 

@@ -235,7 +235,7 @@ export interface QuickAction {
   href?: string;
 }
 
-export function QuickActions({ actions, upcoming }: { actions: QuickAction[]; upcoming: { date: string; title: string; detail: string }[] }) {
+export function QuickActions({ actions, upcoming }: { actions: QuickAction[]; upcoming?: { date: string; title: string; detail: string }[] }) {
   return (
     <Card title="Quick actions">
       <nav aria-label="Quick actions" className="ph-quick">
@@ -247,8 +247,8 @@ export function QuickActions({ actions, upcoming }: { actions: QuickAction[]; up
           ),
         )}
       </nav>
-      <h2 className="mb-2 mt-5 text-base font-bold">Upcoming holidays</h2>
-      {upcoming.length === 0 ? (
+      {upcoming && <h2 className="mb-2 mt-5 text-base font-bold">Upcoming holidays</h2>}
+      {!upcoming ? null : upcoming.length === 0 ? (
         <Empty>No holidays coming up soon.</Empty>
       ) : (
         upcoming.map((u) => {

@@ -31,6 +31,7 @@ export default function EmployeePhoto({
   onStage,
   onUploaded,
   size = 64,
+  ring,
 }: {
   employeeId?: number;
   initials: string;
@@ -39,6 +40,8 @@ export default function EmployeePhoto({
   onStage?: (file: File | null) => void;
   onUploaded?: () => void;
   size?: number;
+  /** Profile completion (0-100), drawn as a ring around the photo. */
+  ring?: number;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState<string | null>(null);
@@ -93,7 +96,8 @@ export default function EmployeePhoto({
   const dim = { width: size, height: size };
   return (
     <div className="flex shrink-0 flex-col items-center gap-1.5">
-      <div className="group relative rounded-full" style={dim}>
+      <div className={ring === undefined ? '' : 'rounded-full p-1.5'} style={ring === undefined ? undefined : { background: `conic-gradient(#f0c674 ${ring}%, #ffffff40 0)` }}>
+      <div className="group relative rounded-full bg-white" style={dim}>
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt="Employee photo" className="h-full w-full rounded-full object-cover ring-1 ring-gray-200" />
@@ -125,6 +129,7 @@ export default function EmployeePhoto({
             <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-blue-600" />
           </div>
         )}
+      </div>
       </div>
       {canEdit && (
         <button type="button" onClick={() => inputRef.current?.click()} className="text-xs font-medium text-blue-600 hover:text-blue-700">

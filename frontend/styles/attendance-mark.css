@@ -1,0 +1,46 @@
+/* Mark attendance. Uses the colours and variables of .ph (theme.css). */
+.am { display: grid; gap: 16px; max-width: 980px; margin: 0 auto; font-size: 13.5px; }
+.am h2 { font-size: 22px; font-weight: 700; }
+.am p { color: var(--muted); }
+.am .note { border: 1px solid; border-radius: 14px; padding: 10px 14px; }
+.am .note.bad { background: #fbe9ec; border-color: #f2c3cb; color: #a82c40; }
+.am .note.ok { background: #e4f5f0; border-color: #bfe6da; color: #0b7a5b; }
+.am .note.warn { background: #fdf0dd; border-color: #f2d9ac; color: #8f5b0a; }
+.am .cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.am section { background: #fff; border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 6px 22px #402a2c0a; min-width: 0; overflow: hidden; }
+
+.am .time { position: relative; overflow: hidden; text-align: center; padding: 24px 16px; color: #fff; background: linear-gradient(120deg, var(--p2), var(--p) 62%, var(--s1)); }
+.am .time::after { content: ''; position: absolute; width: 220px; height: 220px; border-radius: 50%; border: 32px solid #ffffff12; right: -70px; top: -110px; pointer-events: none; }
+.am .time span, .am .time small { display: block; color: #ffffffc9; }
+.am .time strong { display: block; font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.am .act { display: grid; gap: 14px; justify-items: center; padding: 24px 18px; text-align: center; }
+
+.am .go { width: 150px; height: 150px; border-radius: 50%; color: #fff; font-size: 19px; font-weight: 700; border: 8px solid #fff; transition: transform .25s var(--ease), box-shadow .25s; }
+.am .go.in { background: #0f9d76; box-shadow: 0 0 0 6px #e4f5f0; }
+.am .go.out { background: #c0364c; box-shadow: 0 0 0 6px #fbe9ec; }
+.am .go:hover:not(:disabled) { transform: scale(1.04); }
+.am .go:disabled { background: #cfc6ca; box-shadow: 0 0 0 6px #f1eef0; cursor: not-allowed; }
+
+.am .moods > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.am .moods button { display: inline-flex; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; font-weight: 600; }
+.am .moods button:hover:not(:disabled) { border-color: var(--p); background: var(--t1); color: var(--p); }
+.am .moods button:disabled { opacity: .5; cursor: not-allowed; }
+.am .geo { font-size: 12px; overflow-wrap: anywhere; }
+
+.am .today { padding: 18px; display: grid; gap: 14px; }
+.am .today header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.am h3 { font-size: 16px; font-weight: 700; }
+.am h4 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.am .chip { border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 700; background: #eee9eb; color: #6f6569; }
+.am dl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.am dl > div { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.am dt { font-size: 12px; color: var(--muted); }
+.am dd { font-size: 16px; font-weight: 700; }
+.am dl > div.late { background: #fdf0dd; border-color: #f2d9ac; }
+.am ul { display: grid; gap: 8px; }
+.am li { display: flex; justify-content: space-between; padding: 8px 14px; border-radius: 12px; background: var(--t1); font-variant-numeric: tabular-nums; }
+.am li.in b { color: #0b7a5b; }
+.am li.out b { color: #c0364c; }
+
+@media (max-width: 800px) { .am .cols { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .am .go { transition: none; } }

@@ -36,14 +36,20 @@ export class LeaveController {
     return ok(types.filter((t: { id: number }) => !locked.has(t.id)), 'Leave types retrieved');
   }
 
+  /** The types to choose from while editing an application (your own, your team's, or HR's). */
+  @Get('applications/:id/types')
+  async editTypes(@Param('id', ParseIntPipe) id: number, @CurrentUser() u: CurrentUserPayload) {
+    return ok(await this.config.types(true, await this.service.editCountry(u, id)), 'Leave types retrieved');
+  }
+
   @Get('balances')
   async balances(@CurrentUser() u: CurrentUserPayload) {
     return ok(await this.service.myBalances(u), 'Balances retrieved');
   }
 
   @Post('preview')
-  async preview(@Body() dto: LeaveRequestDto, @CurrentUser() u: CurrentUserPayload) {
-    return ok(await this.service.preview(u, dto), 'Preview calculated');
+  async preview(@Body() dto: LeaveRequestDto, @CurrentUser() u: CurrentUserPayload, @Query('editing') editing?: string) {
+    return ok(await this.service.preview(u, dto, Number(editing) || undefined), 'Preview calculated');
   }
 
   @Post('applications')
@@ -51,7 +57,7 @@ export class LeaveController {
     return ok(await this.service.apply(u, dto, ip), 'Leave applied');
   }
 
-  /** The employee edits their own leave while it is waiting for a decision. */
+  /** The employee, their manager or HR edits a leave while it is waiting for a decision. */
   @Put('applications/:id')
   async update(@Param('id', ParseIntPipe) id: number, @Body() dto: LeaveRequestDto, @CurrentUser() u: CurrentUserPayload, @Ip() ip: string) {
     return ok(await this.service.update(u, id, dto, ip), 'Leave updated');

@@ -5,7 +5,7 @@ import { useToast } from '../../lib/toast';
 import EmployeePhoto from '../../components/EmployeePhoto';
 import EmployeeDocuments from '../../components/EmployeeDocuments';
 import EmployeeDependants from '../../components/EmployeeDependants';
-import DateInput from '../../components/DateInput';
+import { DateField, SelectField, TextAreaField, TextField } from '../../components/Field';
 import {
   EmployeeProfileResponse,
   FieldErrorItem,
@@ -32,23 +32,7 @@ function cloneJson<T>(v: T): T {
 }
 
 function Pill({ tone, children }: { tone: 'ok' | 'warn' | 'bad' | 'neutral' | 'info'; children: React.ReactNode }) {
-  const cls = {
-    ok: 'bg-green-50 text-green-700 border-green-200',
-    warn: 'bg-amber-50 text-amber-700 border-amber-200',
-    bad: 'bg-red-50 text-red-700 border-red-200',
-    neutral: 'bg-gray-100 text-gray-600 border-gray-200',
-    info: 'bg-blue-50 text-blue-700 border-blue-200',
-  }[tone];
-  return <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${cls}`}>{children}</span>;
-}
-
-function inputClass(disabled: boolean, error: boolean, mono?: boolean) {
-  return [
-    'w-full rounded-lg border bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:outline-none focus:ring-2',
-    error ? 'border-red-300 focus:ring-red-200' : 'border-gray-300 focus:border-blue-500 focus:ring-blue-500/30',
-    disabled ? 'bg-gray-100 text-gray-500' : '',
-    mono ? 'font-mono text-[13px]' : '',
-  ].join(' ');
+  return <span className={`ep-tag ${tone}`}>{children}</span>;
 }
 
 /** Multi-select: chosen values as removable chips, plus a dropdown of the remaining options. */
@@ -65,23 +49,13 @@ function MultiSelect({
 }) {
   const remaining = options.filter((o) => !value.includes(o));
   return (
-    <div
-      className={`flex min-h-[42px] flex-wrap items-center gap-1.5 rounded-lg border bg-white px-2 py-1.5 shadow-sm ${
-        error ? 'border-red-300' : 'border-gray-300 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/30'
-      } ${disabled ? 'bg-gray-100' : ''}`}
-    >
+    <div className={`ep-chips${error ? ' bad' : ''}${disabled ? ' off' : ''}`}>
+      <span className="lb">{label}</span>
       {value.map((v) => (
-        <span key={v} className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 py-0.5 pl-2.5 pr-1 text-xs font-medium text-blue-700">
+        <span key={v} className="chip">
           {v}
           {!disabled && (
-            <button
-              type="button"
-              onClick={() => onChange(value.filter((x) => x !== v))}
-              className="flex h-4 w-4 items-center justify-center rounded-full text-blue-500 hover:bg-blue-100 hover:text-blue-800"
-              aria-label={`Remove ${v}`}
-            >
-              ×
-            </button>
+            <button type="button" onClick={() => onChange(value.filter((x) => x !== v))} aria-label={`Remove ${v}`}>×</button>
           )}
         </span>
       ))}
@@ -92,13 +66,13 @@ function MultiSelect({
           onChange={(e) => e.target.value && onChange([...value, e.target.value])}
           disabled={remaining.length === 0}
           aria-label={`Add to ${label}`}
-          className="min-w-[160px] flex-1 border-0 bg-transparent py-1 text-sm text-gray-700 focus:outline-none focus:ring-0"
+          className="add flex"
         >
           <option value="">{options.length === 0 ? 'No options yet (add in Masters)' : remaining.length ? (value.length ? 'Add another…' : 'Select…') : 'All selected'}</option>
           {remaining.map((o) => <option key={o} value={o}>{o}</option>)}
         </Select>
       )}
-      {disabled && value.length === 0 && <span className="px-1 text-sm text-gray-400">—</span>}
+      {disabled && value.length === 0 && <span>—</span>}
     </div>
   );
 }
@@ -156,98 +130,124 @@ const CUSTOM_FIELD_TYPE_MAP: Record<string, string> = {
   'Yes/No': 'yn',
 };
 
+/** One field with its label and error message. */
 function Control({
   def, value, onChange, disabled, error, id,
 }: {
-  def: { type: string; options?: string[]; items?: { value: string; label: string }[]; mono?: boolean; maxLength?: number; label: string; placeholder?: string };
+  def: { type: string; options?: string[]; items?: { value: string; label: string }[]; mono?: boolean; label: string; placeholder?: string; required?: boolean; hint?: string; wide?: boolean };
   value: any;
   onChange: (v: any) => void;
   disabled: boolean;
-  error: boolean;
+  error?: string;
   id: string;
 }) {
-  const common = { id, disabled, className: inputClass(disabled, error, def.mono), placeholder: def.placeholder };
-  if (def.type === 'multiselect') {
-    return <MultiSelect id={id} options={def.options ?? []} value={Array.isArray(value) ? value : []} onChange={onChange} disabled={disabled} error={error} label={def.label} />;
-  }
-  if (def.type === 'select') {
+  const { label, required, hint, type } = def;
+  const span = def.wide ? 'col-span-full' : '';
+  const common = { label, required, hint, error, disabled, className: span };
+  const note = error ? <small className="note bad">{error}</small> : hint ? <small className="note">{hint}</small> : null;
+  const title = (
+    <>
+      {label}
+      {required && <b> *</b>}
+    </>
+  );
+
+  if (type === 'multiselect') {
     return (
-      <Select {...common} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <div className="col-span-full min-w-0">
+        <MultiSelect id={id} options={def.options ?? []} value={Array.isArray(value) ? value : []} onChange={onChange} disabled={disabled} error={!!error} label={required ? `${label} *` : label} />
+        {note}
+      </div>
+    );
+  }
+  if (type === 'select') {
+    return (
+      <SelectField {...common} value={String(value ?? '')} onChange={onChange}>
         <option value="">{(def.items ?? def.options ?? []).length ? 'Select' : 'No options yet'}</option>
         {def.items
           ? def.items.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)
           : (def.options ?? []).map((o) => <option key={o} value={o}>{o}</option>)}
-      </Select>
+      </SelectField>
     );
   }
-  if (def.type === 'yn') {
+  if (type === 'date') return <DateField {...common} value={value ?? ''} onChange={onChange} />;
+  if (type === 'textarea') return <TextAreaField {...common} className="col-span-full" value={value ?? ''} onChange={onChange} placeholder={def.placeholder} />;
+  if (type === 'yn' || type === 'radio') {
+    const choices = type === 'yn' ? ['Yes', 'No'] : def.options ?? [];
     return (
-      <Select {...common} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-        <option value="">Select</option>
-        <option value="Yes">Yes</option>
-        <option value="No">No</option>
-      </Select>
-    );
-  }
-  if (def.type === 'textarea') {
-    return <textarea {...common} rows={3} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />;
-  }
-  if (def.type === 'radio') {
-    return (
-      <div className="flex flex-wrap gap-4 pt-1.5">
-        {(def.options ?? []).map((o) => (
-          <label key={o} className="flex items-center gap-1.5 text-sm text-gray-700">
-            <input type="radio" name={id} disabled={disabled} checked={value === o} onChange={() => onChange(o)} />
-            {o}
-          </label>
-        ))}
+      <div className={`min-w-0 ${span}`}>
+        <div className={`ep-choice${error ? ' bad' : ''}`} role="group" aria-label={label}>
+          <span>{title}</span>
+          <span className="seg">
+            {choices.map((o) => (
+              // Clicking the chosen answer again clears it.
+              <button key={o} type="button" disabled={disabled} aria-pressed={value === o} onClick={() => onChange(value === o ? '' : o)}>{o}</button>
+            ))}
+          </span>
+        </div>
+        {note}
       </div>
     );
   }
-  if (def.type === 'checkbox') {
+  if (type === 'checkbox') {
     return (
-      <input
-        id={id}
-        type="checkbox"
-        disabled={disabled}
-        checked={!!value}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-      />
+      <div className={`min-w-0 ${span}`}>
+        <label className="ep-choice">
+          <span>{title}</span>
+          <input id={id} type="checkbox" disabled={disabled} checked={!!value} onChange={(e) => onChange(e.target.checked)} />
+        </label>
+        {note}
+      </div>
     );
   }
-  if (def.type === 'date') {
-    return <DateInput id={id} disabled={disabled} className={common.className} placeholder={def.placeholder} value={value ?? ''} onChange={(v) => onChange(v)} />;
-  }
-  const isNumeric = def.type === 'number' || def.type === 'decimal';
-  const type = isNumeric ? 'number' : def.type === 'email' ? 'email' : def.type === 'tel' ? 'tel' : def.type === 'url' ? 'url' : 'text';
+  const isNumeric = type === 'number' || type === 'decimal';
   return (
-    <input
+    <TextField
       {...common}
-      type={type}
-      value={value ?? ''}
+      id={id}
+      type={isNumeric ? 'number' : type === 'email' ? 'email' : type === 'tel' ? 'tel' : type === 'url' ? 'url' : 'text'}
+      value={String(value ?? '')}
+      placeholder={def.placeholder}
       min={isNumeric ? 0 : undefined}
-      step={def.type === 'decimal' ? 'any' : undefined}
-      onChange={(e) => onChange(isNumeric ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value)}
+      step={type === 'decimal' ? 'any' : undefined}
+      style={def.mono ? { fontFamily: 'ui-monospace, monospace' } : undefined}
+      onChange={(v) => onChange(isNumeric ? (v === '' ? '' : Number(v)) : v)}
     />
   );
 }
 
-function FieldBox({
-  label, required, hint, wide, error, children,
-}: { label: string; required?: boolean; hint?: string; wide?: boolean; error?: string; children: React.ReactNode }) {
+/** A collapsible card for one group of fields. */
+function Card({ n, title, tag, open, onToggle, children }: { n: number; title: string; tag?: React.ReactNode; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   return (
-    <div className={wide ? 'col-span-full' : ''}>
-      <label className="mb-1.5 block text-xs font-medium text-gray-600">
-        {label}
-        {required && <span className="ml-0.5 text-red-600">*</span>}
-      </label>
-      {children}
-      {hint && !error && <p className="mt-1 text-xs text-gray-400">{hint}</p>}
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+    <div className={`ep-acc${open ? ' open' : ''}`}>
+      <h4>
+        <button type="button" aria-expanded={open} onClick={onToggle}>
+          <span className="num">{n}</span>
+          <span className="ttl">{title}</span>
+          {tag}
+          <span className="chev" />
+        </button>
+      </h4>
+      <div className="panel">
+        <div>
+          <div className="body">{children}</div>
+        </div>
+      </div>
     </div>
   );
 }
+
+const isFilled = (v: any) => (Array.isArray(v) ? v.some(Boolean) : v !== undefined && v !== null && v !== '' && v !== false);
+const niceDate = (v: string) => {
+  const d = new Date(v);
+  return !v || isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+/** Pairs of schema groups shown in one card. */
+const MERGED: { titles: [string, string]; title: string; subheading?: string }[] = [
+  { titles: ['Name', 'Personal details'], title: 'Name and personal details' },
+  { titles: ['Contact', 'Emergency contact'], title: 'Contact', subheading: 'Emergency contact' },
+];
 
 export default function EmployeeProfilePage() {
   const router = useRouter();
@@ -267,6 +267,8 @@ export default function EmployeeProfilePage() {
   const [loginNote, setLoginNote] = useState<{ tone: 'ok' | 'info' | 'warn'; text: string; password?: string | null } | null>(null);
   const [loginBusy, setLoginBusy] = useState(false);
   const toast = useToast();
+  // Cards the person opened or closed; the others follow the default (first two open).
+  const [openCards, setOpenCards] = useState<Record<string, boolean>>({});
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<Record<string, string>>({});
@@ -538,20 +540,19 @@ export default function EmployeeProfilePage() {
   };
 
   const renderField = (sec: string, f: ProfileFieldDef, value: any, onChange: (v: any) => void, keyName: string, idx?: number) => (
-    <FieldBox key={keyName} label={f.label} required={f.required} hint={f.hint} wide={f.wide} error={fieldError(keyName)}>
-      <Control
-        id={`${sec}-${keyName}-${idx ?? ''}`}
-        def={{ type: f.type, options: f.options, items: f.optionItems, mono: f.mono, maxLength: f.maxLength, label: f.label }}
-        value={value}
-        onChange={onChange}
-        disabled={!canEdit}
-        error={!!fieldError(keyName)}
-      />
-    </FieldBox>
+    <Control
+      key={keyName}
+      id={`${sec}-${keyName}-${idx ?? ''}`}
+      def={{ type: f.type, options: f.options, items: f.optionItems, mono: f.mono, label: f.label, required: f.required, hint: f.hint, wide: f.wide }}
+      value={value}
+      onChange={onChange}
+      disabled={!canEdit}
+      error={fieldError(keyName)}
+    />
   );
 
-  /** Address card: country-specific levels; the permanent card has a "same as present" checkbox. */
-  const renderAddressCard = (sec: string, g: ProfileGroupDef) => {
+  /** One address: country-specific levels; the permanent one has a "same as present" checkbox. */
+  const renderAddress = (sec: string, g: ProfileGroupDef) => {
     const v = values[sec] ?? {};
     const key = ADDRESS_KEY[g.addressLevels as string];
     const levels = data?.employee.addressLevels ?? [];
@@ -559,41 +560,33 @@ export default function EmployeeProfilePage() {
     const sameKey = g.sameAsKey;
     const same = !!sameKey && v[sameKey] === 'Yes';
     return (
-      <div className="min-w-0 rounded-lg border border-gray-200 p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h5 className="text-sm font-semibold text-gray-900">{g.title}</h5>
+      <div key={key} className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h5>{g.title}</h5>
           {sameKey && (
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-gray-700">
-              <input
-                type="checkbox"
-                checked={same}
-                disabled={!canEdit}
-                onChange={(e) => setField(sec, sameKey, e.target.checked ? 'Yes' : 'No')}
-                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-              />
+            <label className="ep-same">
+              <input type="checkbox" checked={same} disabled={!canEdit} onChange={(e) => setField(sec, sameKey, e.target.checked ? 'Yes' : 'No')} />
               Same as present address
             </label>
           )}
         </div>
         {same ? (
-          <p className="rounded-lg bg-gray-50 px-3 py-2.5 text-sm text-gray-500">Uses the present address.</p>
+          <p className="ep-empty">Uses the present address.</p>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="ep-grid">
             {levels.map((label, i) => (
-              <FieldBox key={i} label={label}>
-                <Control
-                  id={`${sec}-${key}-${i}`}
-                  def={{ type: 'text', label }}
-                  value={list[i] ?? ''}
-                  onChange={(val) => {
-                    const next = [...list];
-                    next[i] = val;
-                    setField(sec, key, next);
-                  }}
-                  disabled={!canEdit}
-                  error={false}
-                />
-              </FieldBox>
+              <Control
+                key={i}
+                id={`${sec}-${key}-${i}`}
+                def={{ type: 'text', label }}
+                value={list[i] ?? ''}
+                onChange={(val) => {
+                  const next = [...list];
+                  next[i] = val;
+                  setField(sec, key, next);
+                }}
+                disabled={!canEdit}
+              />
             ))}
           </div>
         )}
@@ -601,75 +594,152 @@ export default function EmployeeProfilePage() {
     );
   };
 
-  const gridCols = (n?: number) =>
-    n === 2 ? 'md:grid-cols-2' : n === 4 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-2 xl:grid-cols-3';
-
-  const renderGroup = (sec: string, g: ProfileGroupDef, gi: number) => {
+  /** The fields of a group that are shown now. */
+  const shownFields = (sec: string, g: ProfileGroupDef) => {
     const v = values[sec] ?? {};
-    if (g.showWhen && v[g.showWhen.key] !== g.showWhen.equals) return null;
+    return (g.fields ?? [])
+      // Country of employment follows the branch; it is not edited on the Organization section.
+      .filter((f) => !(sec === 'organization' && f.key === 'legalEntityCountry'))
+      .filter((f) => !f.showWhen || String(v[f.showWhen.key] ?? '') === f.showWhen.equals);
+  };
 
-    if (g.addressLevels) return <div key={gi}>{renderAddressCard(sec, g)}</div>;
+  const renderFields = (sec: string, g: ProfileGroupDef) =>
+    shownFields(sec, g).map((f) => renderField(sec, f, values[sec]?.[f.key], (val) => setField(sec, f.key, val), f.key));
 
-    if (g.rows) {
-      const rows: Values[] = Array.isArray(v[g.rows.key]) ? v[g.rows.key] : [];
-      const updateRows = (next: Values[]) => setField(sec, g.rows!.key, next);
-      return (
-        <div key={gi} className="space-y-3">
-          {rows.length === 0 && <div className="rounded-lg border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500">No records yet.</div>}
-          {rows.map((row, i) => (
-            <div key={i} className="rounded-lg border border-gray-200 bg-white p-4">
-              <div className="mb-3 flex items-center justify-between text-sm font-medium text-gray-700">
-                <span>{g.rows!.label} {i + 1}</span>
-                {canEdit && (
-                  <button type="button" className="text-xs font-medium text-red-600 hover:text-red-800" onClick={() => updateRows(rows.filter((_, j) => j !== i))}>
-                    Remove
-                  </button>
-                )}
-              </div>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {g.rows!.fields.map((f) => {
-                  const name = `${g.rows!.key}[${i}].${f.key}`;
-                  return (
-                    <FieldBox key={f.key} label={f.label} required={f.required} error={fieldError(name)} wide={false}>
-                      <Control
-                        id={`${sec}-${g.rows!.key}-${i}-${f.key}`}
-                        def={{ type: f.type, options: f.options, mono: f.mono, label: f.label }}
-                        value={row[f.key]}
-                        onChange={(val) => {
-                          const next = rows.map((r, j) => (j === i ? { ...r, [f.key]: val } : r));
-                          updateRows(next);
-                        }}
-                        disabled={!canEdit}
-                        error={!!fieldError(name)}
-                      />
-                    </FieldBox>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          {canEdit && rows.length < g.rows.max && (
-            <button
-              type="button"
-              className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
-              onClick={() => updateRows([...rows, Object.fromEntries(g.rows!.fields.map((f) => [f.key, f.type === 'select' && f.key === 'documentType' ? '' : '']))])}
-            >
-              + {g.rows.addLabel}
-            </button>
-          )}
-        </div>
-      );
-    }
-
+  const renderRows = (sec: string, g: ProfileGroupDef) => {
+    const v = values[sec] ?? {};
+    const def = g.rows!;
+    const rows: Values[] = Array.isArray(v[def.key]) ? v[def.key] : [];
+    const updateRows = (next: Values[]) => setField(sec, def.key, next);
     return (
-      <div key={gi} className={`grid grid-cols-1 gap-4 ${gridCols(g.columns)}`}>
-        {(g.fields ?? [])
-          // Country of employment is shown and changed in the header, not on the Organization tab.
-          .filter((f) => !(sec === 'organization' && f.key === 'legalEntityCountry'))
-          .filter((f) => !f.showWhen || String(v[f.showWhen.key] ?? '') === f.showWhen.equals)
-          .map((f) => renderField(sec, f, v[f.key], (val) => setField(sec, f.key, val), f.key))}
+      <div className="space-y-3">
+        {rows.length === 0 && <p className="ep-empty">No records yet.</p>}
+        {rows.map((row, i) => (
+          <div key={i} className="ep-row">
+            <div className="flex items-center justify-between">
+              <h5>{def.label} {i + 1}</h5>
+              {canEdit && (
+                <button type="button" className="ep-remove" onClick={() => updateRows(rows.filter((_, j) => j !== i))}>Remove</button>
+              )}
+            </div>
+            <div className="ep-grid">
+              {def.fields.map((f) => {
+                const name = `${def.key}[${i}].${f.key}`;
+                return (
+                  <Control
+                    key={f.key}
+                    id={`${sec}-${def.key}-${i}-${f.key}`}
+                    def={{ type: f.type, options: f.options, mono: f.mono, label: f.label, required: f.required }}
+                    value={row[f.key]}
+                    onChange={(val) => updateRows(rows.map((r, j) => (j === i ? { ...r, [f.key]: val } : r)))}
+                    disabled={!canEdit}
+                    error={fieldError(name)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        {canEdit && rows.length < def.max && (
+          <button type="button" className="ep-add" onClick={() => updateRows([...rows, Object.fromEntries(def.fields.map((f) => [f.key, '']))])}>
+            + {def.addLabel}
+          </button>
+        )}
       </div>
     );
+  };
+
+  const hasError = (name: string) => !!fieldError(name);
+  const fieldTag = (sec: string, fields: ProfileFieldDef[]) => {
+    const v = values[sec] ?? {};
+    const n = fields.filter((f) => isFilled(v[f.key])).length;
+    if (fields.some((f) => hasError(f.key))) return <Pill tone="bad">Check</Pill>;
+    if (n === fields.length) return <Pill tone="ok">Complete</Pill>;
+    return n ? <Pill tone="warn">{fields.length - n} empty</Pill> : <Pill tone="neutral">Not started</Pill>;
+  };
+
+  /** The section's groups as cards, with the related pairs and the two addresses joined. */
+  const buildCards = (sec: ProfileSectionDef) => {
+    const v = values[sec.key] ?? {};
+    const groups = sec.groups.filter((g) => !g.showWhen || v[g.showWhen.key] === g.showWhen.equals);
+    const used = new Set<ProfileGroupDef>();
+    const cards: { title: string; tag: React.ReactNode; bad: boolean; body: React.ReactNode }[] = [];
+    for (const g of groups) {
+      if (used.has(g)) continue;
+      if (g.addressLevels) {
+        const all = groups.filter((x) => x.addressLevels);
+        all.forEach((x) => used.add(x));
+        cards.push({ title: 'Address', tag: <Pill tone="neutral">{data?.employee.country} address format</Pill>, bad: false, body: all.map((x) => renderAddress(sec.key, x)) });
+        continue;
+      }
+      if (g.rows) {
+        const key = g.rows.key;
+        const count = Array.isArray(v[key]) ? v[key].length : 0;
+        const bad = errors.some((e) => e.field === key || e.field.startsWith(`${key}[`)) || !!sectionErrors[sec.key]?.some((e) => e.field === key || e.field.startsWith(`${key}[`));
+        cards.push({ title: g.title, tag: bad ? <Pill tone="bad">Check</Pill> : <Pill tone="neutral">{count ? `${count} added` : 'None yet'}</Pill>, bad, body: renderRows(sec.key, g) });
+        continue;
+      }
+      const rule = MERGED.find((m) => m.titles[0] === g.title);
+      const other = rule && groups.find((x) => x.title === rule.titles[1]);
+      if (other) used.add(other);
+      const first = shownFields(sec.key, g);
+      const second = other ? shownFields(sec.key, other) : [];
+      const fields = [...first, ...second];
+      if (!fields.length) continue;
+      cards.push({
+        title: other && rule ? rule.title : g.title,
+        tag: fieldTag(sec.key, fields),
+        bad: fields.some((f) => hasError(f.key)),
+        body: (
+          <div className="ep-grid">
+            {renderFields(sec.key, g)}
+            {other && rule?.subheading && second.length > 0 && <h5 className="col-span-full">{rule.subheading}</h5>}
+            {other && renderFields(sec.key, other)}
+          </div>
+        ),
+      });
+    }
+    const extra = sectionCustom(sec.key);
+    if (extra.length > 0) {
+      const bad = extra.some((f) => hasError(f.code));
+      const n = extra.filter((f) => isFilled(custom[f.code])).length;
+      cards.push({
+        title: 'Other details',
+        tag: bad ? <Pill tone="bad">Check</Pill> : <Pill tone={n === extra.length ? 'ok' : 'neutral'}>{n} of {extra.length} filled</Pill>,
+        bad,
+        body: (
+          <div className="ep-grid">
+            {extra.map((f) => (
+              <Control
+                key={f.code}
+                id={`custom-${f.code}`}
+                def={{ type: CUSTOM_FIELD_TYPE_MAP[f.fieldType] ?? 'text', options: f.options, label: f.label, placeholder: f.placeholder ?? undefined, required: f.isRequired, hint: f.helpText ?? undefined }}
+                value={custom[f.code]}
+                onChange={(val) => setCustom((prev) => ({ ...prev, [f.code]: val }))}
+                disabled={!canEdit}
+                error={fieldError(f.code)}
+              />
+            ))}
+          </div>
+        ),
+      });
+    }
+    return cards;
+  };
+
+  /** How much of a section is filled in, or null where there is nothing to count. */
+  const percent = (sec: ProfileSectionDef): number | null => {
+    if (sec.key === 'documents' || sec.key === 'dependents') return null;
+    const v = values[sec.key] ?? {};
+    const marks: boolean[] = [];
+    for (const g of sec.groups) {
+      if (g.showWhen && v[g.showWhen.key] !== g.showWhen.equals) continue;
+      if (g.rows) marks.push(Array.isArray(v[g.rows.key]) && v[g.rows.key].length > 0);
+      else if (g.addressLevels === 'present') marks.push(isFilled(v.presentAddress));
+      else marks.push(...shownFields(sec.key, g).map((f) => isFilled(v[f.key])));
+    }
+    marks.push(...sectionCustom(sec.key).map((f) => isFilled(custom[f.code])));
+    return marks.length ? Math.round((marks.filter(Boolean).length / marks.length) * 100) : null;
   };
 
   if (loadError) return <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{loadError}</div>;
@@ -690,112 +760,100 @@ export default function EmployeeProfilePage() {
     (acc[s.group] = acc[s.group] || []).push(s);
     return acc;
   }, {});
-  const sectionNumber = (key: string) => sections.findIndex((s) => s.key === key) + 1;
+  const counted = sections.map(percent).filter((n): n is number => n !== null);
+  const overall = counted.length ? Math.round(counted.reduce((a, b) => a + b, 0) / counted.length) : 0;
+  const cards = current.key === 'documents' || current.key === 'dependents' ? [] : buildCards(current);
+  const cardKey = (title: string) => `${current.key}:${title}`;
+  const isOpen = (c: { title: string; bad: boolean }, i: number) => openCards[cardKey(c.title)] ?? (c.bad || i < 2);
+  const allOpen = cards.every(isOpen);
+  const toggleAll = () => setOpenCards((prev) => ({ ...prev, ...Object.fromEntries(cards.map((c) => [cardKey(c.title), !allOpen])) }));
 
   return (
-    <div className="space-y-6">
+    <div className="ep">
       {router.query.photoError && (
-        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          The employee was created, but the photo could not be uploaded. Use “Upload photo” to try again.
-        </div>
+        <div role="alert" className="ep-alert warn">The employee was created, but the photo could not be uploaded. Use “Upload photo” to try again.</div>
       )}
-
       {router.query.unsaved && (
-        <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          The employee was created, but these sections could not be saved: {String(router.query.unsaved)}. Open them and save again.
-        </div>
+        <div role="alert" className="ep-alert warn">The employee was created, but these sections could not be saved: {String(router.query.unsaved)}. Open them and save again.</div>
       )}
 
-      {/* Header card */}
-      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-start gap-5">
-          <EmployeePhoto
-            key={isNew ? 'new' : emp.id}
-            employeeId={isNew ? undefined : emp.id}
-            initials={initials}
-            canEdit={canEdit}
-            hasPhoto={emp.hasPhoto}
-            onStage={setPendingPhoto}
-          />
-          <div className="min-w-[220px] flex-1">
-            <h2 className="text-xl font-semibold text-gray-900">{displayName}</h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-gray-500">
-              {isNew ? (
-                <span className="inline-flex items-center gap-2 text-xs text-gray-600">
-                  Employee code
-                  <span className="rounded-md border border-dashed border-gray-300 bg-gray-50 px-2 py-1 font-mono text-[12px] text-gray-500">
-                    Generated on save from the employment type
-                  </span>
-                </span>
-              ) : (
-                <span className="font-mono">{emp.employeeCode}</span>
-              )}
-              <span>·</span>
-              <span>{orgv.designation || '—'}{orgv.department ? `, ${orgv.department}` : ''}</span>
-              {isNew ? <Pill tone="info">New</Pill> : <Pill tone={emp.isActive ? 'ok' : 'warn'}>{emp.isActive ? 'Active' : 'Inactive'}</Pill>}
-              {!isNew && dirtyCount > 0 && <Pill tone="warn">{dirtyCount} unsaved section{dirtyCount > 1 ? 's' : ''}</Pill>}
-            </div>
+      <section className="ep-hero">
+        <EmployeePhoto
+          key={isNew ? 'new' : emp.id}
+          employeeId={isNew ? undefined : emp.id}
+          initials={initials}
+          canEdit={canEdit}
+          hasPhoto={emp.hasPhoto}
+          onStage={setPendingPhoto}
+          size={88}
+          ring={isNew ? undefined : overall}
+        />
+        <div className="min-w-0">
+          <h2>{displayName}</h2>
+          <p>{[orgv.designation, orgv.department, branchLabel].filter(Boolean).join(' · ') || '—'}</p>
+          <div className="pills">
+            <span>{isNew ? 'New employee' : emp.isActive ? '● Active' : '● Inactive'}</span>
+            <span>{isNew ? 'Code generated on save from the employment type' : emp.employeeCode}</span>
+            {!isNew && <span>Profile {overall}% complete</span>}
+            {!isNew && dirtyCount > 0 && <span>{dirtyCount} unsaved section{dirtyCount > 1 ? 's' : ''}</span>}
           </div>
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-4 border-t border-gray-200 pt-4 md:grid-cols-5">
-          <div><p className="text-xs text-gray-500">Branch</p><p className="text-sm font-medium text-gray-900">{branchLabel || '—'}</p></div>
-          <div><p className="text-xs text-gray-500">Employment type</p><p className="text-sm font-medium text-gray-900">{values.employment?.employmentType || '—'}</p></div>
-          <div><p className="text-xs text-gray-500">Joining date</p><p className="text-sm font-medium text-gray-900">{values.employment?.dateOfJoining || '—'}</p></div>
-          <div><p className="text-xs text-gray-500">Reporting manager</p><p className="text-sm font-medium text-gray-900">{managerLabel || '—'}</p></div>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Section navigation */}
-        <nav aria-label="Profile sections" className="rounded-xl border border-gray-200 bg-white p-2 shadow-sm lg:sticky lg:top-6 lg:col-span-3 lg:self-start">
+      <div className="ep-facts">
+        <div><small>Branch</small><b>{branchLabel || '—'}</b></div>
+        <div><small>Employment type</small><b>{values.employment?.employmentType || '—'}</b></div>
+        <div><small>Joining date</small><b>{niceDate(values.employment?.dateOfJoining) || '—'}</b></div>
+        <div><small>Reporting manager</small><b>{managerLabel || 'Not set'}</b></div>
+      </div>
+
+      <div className="ep-layout">
+        <nav aria-label="Profile sections" className="ep-nav">
           {Object.entries(groupsByName).map(([group, items]) => (
-            <div key={group}>
-              <p className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-gray-400">{group}</p>
+            <React.Fragment key={group}>
+              <p>{group}</p>
               {items.map((s) => {
-                const active = s.key === current.key;
-                const dirty = isDirty(s.key);
+                const pct = isNew ? null : percent(s);
                 return (
                   <button
                     key={s.key}
                     type="button"
-                    aria-current={active ? 'true' : undefined}
+                    aria-current={s.key === current.key ? 'true' : undefined}
                     onClick={() => { setSection(s.key); setErrors([]); setNotice(''); }}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm font-medium ${active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'}`}
                   >
-                    <span className="w-5 text-xs text-gray-400">{String(sectionNumber(s.key)).padStart(2, '0')}</span>
-                    <span className="flex-1">{s.title}</span>
-                    {sectionErrors[s.key]?.length ? (
-                      <span className="h-2 w-2 rounded-full bg-red-500" title="Has errors" />
-                    ) : !isNew && dirty ? (
-                      <span className="h-2 w-2 rounded-full bg-amber-500" title="Unsaved changes" />
-                    ) : !isNew && savedAt[s.key] ? (
-                      <span className="text-xs text-green-600">✓</span>
-                    ) : null}
+                    <span>{s.title}</span>
+                    <em>
+                      {sectionErrors[s.key]?.length ? (
+                        <i className="dot bad" title="Has errors" />
+                      ) : !isNew && isDirty(s.key) ? (
+                        <i className="dot warn" title="Unsaved changes" />
+                      ) : null}
+                      {pct !== null && `${pct}%`}
+                    </em>
+                    {pct !== null && <span className="bar"><span style={{ width: `${pct}%` }} /></span>}
                   </button>
                 );
               })}
-            </div>
+            </React.Fragment>
           ))}
         </nav>
 
-        {/* Section content */}
-        <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm lg:col-span-9">
-          <div className="mb-5 flex flex-wrap items-start gap-4">
-            <div>
-              <h3 className="text-lg font-semibold text-gray-900">{current.title}</h3>
-              <p className="mt-1 text-sm text-gray-500">{current.description}</p>
+        <section className="ep-stack">
+          <div className="ep-head">
+            <div className="min-w-0">
+              <h3>{current.title}</h3>
+              <p>{current.description}</p>
             </div>
             <div className="ml-auto flex items-center gap-2">
               {current.hrOnly && <Pill tone="info">HR only</Pill>}
-              {isNew ? null : isDirty(current.key) ? <Pill tone="warn">Unsaved changes</Pill> : savedAt[current.key] ? <Pill tone="ok">Saved {savedAt[current.key]}</Pill> : null}
+              {!isNew && !isDirty(current.key) && savedAt[current.key] && <Pill tone="ok">Saved {savedAt[current.key]}</Pill>}
+              {cards.length > 1 && <button type="button" className="ep-link" onClick={toggleAll}>{allOpen ? 'Collapse all' : 'Expand all'}</button>}
             </div>
           </div>
 
-          {!canEdit && (
-            <div className="mb-5 rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-800">Read-only for your role. Contact HR to change this information.</div>
-          )}
+          {!canEdit && <div className="ep-alert info">Read-only for your role. Contact HR to change this information.</div>}
           {notice && (
-            <div className={`mb-5 rounded-lg px-4 py-3 text-sm ${errors.length || Object.keys(sectionErrors).length ? 'border border-red-200 bg-red-50 text-red-700' : 'bg-green-50 text-green-800'}`}>
+            <div className={`ep-alert ${errors.length || Object.keys(sectionErrors).length ? 'bad' : 'ok'}`}>
               {notice}
               {errors.length > 0 && (
                 <ul className="mt-2 list-disc pl-5">
@@ -805,17 +863,16 @@ export default function EmployeeProfilePage() {
             </div>
           )}
 
-          <div className="space-y-8">
-            {current.key === 'documents' && (
-              isNew ? (
-                <p className="rounded-lg bg-blue-50 px-4 py-3 text-sm text-blue-800">Save the employee first, then add documents and upload files from this section.</p>
-              ) : (
-                <EmployeeDocuments employeeId={empId} canEdit={canEdit} />
-              )
-            )}
-            {current.key === 'dependents' && !isNew && <EmployeeDependants employeeId={empId} canEdit={canEdit} />}
+          {current.key === 'documents' && (
+            isNew ? (
+              <p className="ep-alert info">Save the employee first, then add documents and upload files from this section.</p>
+            ) : (
+              <div className="ep-panel"><EmployeeDocuments employeeId={empId} canEdit={canEdit} /></div>
+            )
+          )}
+          {current.key === 'dependents' && !isNew && <div className="ep-panel"><EmployeeDependants employeeId={empId} canEdit={canEdit} /></div>}
             {current.key === 'access' && !isNew && (
-              <div className="mb-5 rounded-lg border border-gray-200 bg-gray-50 p-4">
+              <div className="ep-panel">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-gray-900">Login</p>
@@ -824,7 +881,7 @@ export default function EmployeeProfilePage() {
                   {canEdit && (
                     <div className="flex shrink-0 flex-wrap gap-2">
                       <button type="button" onClick={() => createLogin(data.employee.id)} disabled={loginBusy} className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">Create login</button>
-                      <button type="button" onClick={sendLogin} disabled={loginBusy} className="rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">Send login details by email</button>
+                      <button type="button" onClick={sendLogin} disabled={loginBusy} className="rounded-lg ep-solid px-3 py-1.5 text-sm font-medium text-white shadow-sm disabled:opacity-50">Send login details by email</button>
                     </div>
                   )}
                 </div>
@@ -842,85 +899,27 @@ export default function EmployeeProfilePage() {
                 )}
               </div>
             )}
-            {current.key !== 'documents' && current.key !== 'dependents' && current.groups.map((g, gi) => {
-              // Hide conditional groups before rendering their heading.
-              if (g.showWhen && (values[current.key] ?? {})[g.showWhen.key] !== g.showWhen.equals) return null;
-              const headingClass =
-                'mb-3 flex items-center gap-2 border-t border-gray-100 pt-5 text-xs font-semibold uppercase tracking-wider text-gray-500';
-              // Present + permanent address render together, side by side, under one "Addresses" heading.
-              if (g.addressLevels === 'permanent' && current.groups[gi - 1]?.addressLevels === 'present') return null;
-              if (g.addressLevels === 'present') {
-                const next = current.groups[gi + 1];
-                return (
-                  <div key={gi}>
-                    <h4 className={headingClass}>
-                      Addresses <Pill tone="info">{emp.country} address format</Pill>
-                    </h4>
-                    {/* Side by side only on wide screens; stacked otherwise so address fields keep a usable width */}
-                    <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
-                      {renderAddressCard(current.key, g)}
-                      {next?.addressLevels === 'permanent' && renderAddressCard(current.key, next)}
-                    </div>
-                  </div>
-                );
-              }
-              return (
-                <div key={gi}>
-                  <h4 className={`${headingClass} ${gi === 0 ? 'border-t-0 pt-0' : ''}`}>{g.title}</h4>
-                  {renderGroup(current.key, g, gi)}
-                </div>
-              );
-            })}
-
-            {sectionCustom(current.key).length > 0 && (
-              <div className="border-t border-gray-100 pt-5">
-                {/* Admin-defined fields appear as ordinary fields of the section (no separate heading). */}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                  {sectionCustom(current.key).map((f) => (
-                    <FieldBox key={f.code} label={f.label} required={f.isRequired} hint={f.helpText ?? undefined} error={fieldError(f.code)}>
-                      <Control
-                        id={`custom-${f.code}`}
-                        def={{
-                          type: CUSTOM_FIELD_TYPE_MAP[f.fieldType] ?? 'text',
-                          options: f.options,
-                          label: f.label,
-                          placeholder: f.placeholder ?? undefined,
-                        }}
-                        value={custom[f.code]}
-                        onChange={(val) => setCustom((prev) => ({ ...prev, [f.code]: val }))}
-                        disabled={!canEdit}
-                        error={!!fieldError(f.code)}
-                      />
-                    </FieldBox>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          {cards.map((c, i) => (
+            <Card key={cardKey(c.title)} n={i + 1} title={c.title} tag={c.tag} open={isOpen(c, i)} onToggle={() => setOpenCards((prev) => ({ ...prev, [cardKey(c.title)]: !isOpen(c, i) }))}>
+              {c.body}
+            </Card>
+          ))}
 
           {isNew && (
-            <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-gray-200 pt-5">
-              <p className="text-sm text-gray-500">Fill in the sections you need, then create the employee. Sections with required fields are checked together.</p>
+            <div className="ep-save new">
+              <span>Fill in the sections you need, then create the employee. Sections with required fields are checked together.</span>
               <div className="ml-auto flex gap-2">
-                <button type="button" onClick={() => router.push('/employees')} className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">
-                  Cancel
-                </button>
-                <button type="button" onClick={createAll} disabled={creating} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-60">
-                  {creating ? 'Creating…' : 'Create employee'}
-                </button>
+                <button type="button" className="ep-btn" onClick={() => router.push('/employees')}>Cancel</button>
+                <button type="button" className="ep-btn pri" onClick={createAll} disabled={creating}>{creating ? 'Creating…' : 'Create employee'}</button>
               </div>
             </div>
           )}
           {canEdit && !isNew && current.key !== 'documents' && current.key !== 'dependents' && (
-            <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-gray-200 pt-5">
-              <p className="text-sm text-gray-500">{isDirty(current.key) ? 'You have changes in this section. Save to keep them.' : 'No unsaved changes.'}</p>
+            <div className={`ep-save${isDirty(current.key) ? ' dirty' : ''}`}>
+              <span>{isDirty(current.key) ? 'You have changes in this section. Save to keep them.' : 'No unsaved changes'}</span>
               <div className="ml-auto flex gap-2">
-                <button type="button" onClick={cancel}  className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50">
-                  Cancel
-                </button>
-                <button type="button" onClick={save} disabled={!isDirty(current.key) || saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">
-                  {saving ? 'Saving…' : `Save ${current.title.toLowerCase()}`}
-                </button>
+                <button type="button" className="ep-btn" onClick={cancel}>Cancel</button>
+                <button type="button" className="ep-btn pri" onClick={save} disabled={!isDirty(current.key) || saving}>{saving ? 'Saving…' : `Save ${current.title.toLowerCase()}`}</button>
               </div>
             </div>
           )}

@@ -4,17 +4,26 @@ import { useToast } from '../../lib/toast';
 import { Employee, getEmployees } from '../../lib/api';
 import { AttendanceRow, AttendanceStatus, editAttendance, getStatuses, getTeamAttendance, minutesText } from '../../lib/attendance-marking-api';
 import { UserType } from '../../lib/user-types';
-import StatusBadge from '../../components/StatusBadge';
-import Drawer, { fieldClass } from '../../components/Drawer';
+import Modal from '../../components/Modal';
+import Pagination from '../../components/Pagination';
+import { DateField, SelectField, TextField } from '../../components/Field';
 import Select from '../../components/Select';
 import DateInput from '../../components/DateInput';
 
 const monthStart = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}-01`;
 const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
 const MANAGER_STATUSES = ['PRESENT', 'ABSENT', 'NOT_FOUND_PRESENT'];
-// Filter bar: one shared look for every control (labels above, same height).
-const filterLabelClass = 'mb-1.5 block text-xs font-medium text-gray-600';
-const filterFieldClass = 'block w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500';
+type SortKey = 'date' | 'employee' | 'status' | 'in' | 'out' | 'late' | 'worked' | 'approval';
+const SORT_VALUE: Record<SortKey, (r: AttendanceRow) => string | number | null> = {
+  date: (r) => r.date,
+  employee: (r) => r.employeeName,
+  status: (r) => r.statusName,
+  in: (r) => r.inLocal,
+  out: (r) => r.outLocal,
+  late: (r) => r.lateMinutes || null,
+  worked: (r) => r.workedMinutes,
+  approval: (r) => (r.approved ? 1 : 0),
+};
 
 interface Target {
   employeeId: number;
@@ -111,6 +120,31 @@ export default function TeamAttendancePage() {
     return [...seen.values()].sort((a, b) => a.label.localeCompare(b.label));
   }, [rows]);
 
+  // Sorting and paging happen here: the whole month is already loaded.
+  const [sort, setSort] = useState<{ by: SortKey; order: 'asc' | 'desc' }>({ by: 'date', order: 'desc' });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(25);
+  const ordered = useMemo(() => {
+    const value = SORT_VALUE[sort.by];
+    const dir = sort.order === 'asc' ? 1 : -1;
+    return [...shown].sort((a, b) => {
+      const x = value(a), y = value(b);
+      // Empty values go last in both directions.
+      if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+      return (typeof x === 'number' ? x - (y as number) : String(x).localeCompare(String(y))) * dir || a.employeeName.localeCompare(b.employeeName);
+    });
+  }, [shown, sort]);
+  useEffect(() => setPage(1), [filter, empFilter, statusFilter, dayFrom, dayTo, onlyLate, onlyMissingOut, onlyCompOff, month, sort]);
+  const lastPage = Math.max(1, Math.ceil(ordered.length / pageSize));
+  const visible = ordered.slice((Math.min(page, lastPage) - 1) * pageSize, Math.min(page, lastPage) * pageSize);
+  // A function, not a component, so a header button keeps keyboard focus when the page re-renders.
+  const sortHead = (by: SortKey, text: string) => (
+    <th aria-sort={sort.by === by ? (sort.order === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className={sort.by === by ? sort.order : ''} onClick={() => setSort({ by, order: sort.by === by && sort.order === 'asc' ? 'desc' : 'asc' })}>{text}</button>
+    </th>
+  );
+  const sorted = (by: SortKey) => (sort.by === by ? 'sorted' : '');
+
   const label = new Date(Date.UTC(month.y, month.m, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const shiftMonth = (d: number) => setMonth((p) => { const n = new Date(Date.UTC(p.y, p.m + d, 1)); return { y: n.getUTCFullYear(), m: n.getUTCMonth() }; });
 
@@ -153,167 +187,140 @@ export default function TeamAttendancePage() {
   const allowed = statuses.filter((s) => s.isActive && (isHr || MANAGER_STATUSES.includes(s.code)));
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="el team">
+      <div className="el-head">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Team attendance</h2>
-          <p className="mt-1 text-gray-500">
-            {isHr ? 'Everyone in your branches. HR can correct any day or add a missing one.' : 'The people who report to you. You can approve or correct days that are not approved yet.'}
-          </p>
+          <h2>Team attendance</h2>
+          <p>{isHr ? 'Everyone in your branches. HR can correct any day or add a missing one.' : 'The people who report to you. You can approve or correct days that are not approved yet.'}</p>
         </div>
-        {isHr && <button type="button" onClick={openNew} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700">+ Add or correct a day</button>}
+        {isHr && <button type="button" className="add" onClick={openNew}>+ Add or correct a day</button>}
       </div>
 
-      <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => shiftMonth(-1)} className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-700 hover:bg-gray-50" aria-label="Previous month">←</button>
-            <span className="min-w-[9rem] text-center text-sm font-semibold text-gray-900">{label}</span>
-            <button type="button" onClick={() => shiftMonth(1)} className="rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-sm text-gray-700 hover:bg-gray-50" aria-label="Next month">→</button>
-          </div>
-          <div className="inline-flex overflow-hidden rounded-lg border border-gray-300 text-sm">
-            <button type="button" onClick={() => setFilter('all')} className={`px-3.5 py-1.5 ${filter === 'all' ? 'bg-blue-600 font-medium text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>All days</button>
-            <button type="button" onClick={() => setFilter('pending')} className={`border-l border-gray-300 px-3.5 py-1.5 ${filter === 'pending' ? 'bg-blue-600 font-medium text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}>
-              Pending approval <span className={`ml-1 rounded-full px-1.5 text-xs ${filter === 'pending' ? 'bg-white/20' : 'bg-amber-100 text-amber-800'}`}>{pending}</span>
-            </button>
+      {error && !edit && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
+
+      <section className="panel">
+        <div role="tablist" className="tabs">
+          <button type="button" role="tab" aria-selected={filter === 'all'} onClick={() => setFilter('all')}>All days</button>
+          <button type="button" role="tab" aria-selected={filter === 'pending'} onClick={() => setFilter('pending')}>Pending approval<em>{pending}</em></button>
+          <div className="month">
+            <button type="button" onClick={() => shiftMonth(-1)} aria-label="Previous month">‹</button>
+            <b>{label}</b>
+            <button type="button" onClick={() => shiftMonth(1)} aria-label="Next month">›</button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <div>
-            <p className={filterLabelClass}>Employees</p>
-            <Select multiple aria-label="Employees" options={empOptions} values={empFilter} onValuesChange={setEmpFilter} placeholder="All employees" allText="All employees" noun="employees" className={filterFieldClass} />
-          </div>
-          <div>
-            <p className={filterLabelClass}>Status</p>
-            <Select
-              multiple
-              aria-label="Status"
-              options={statuses.filter((x) => x.isActive).map((x) => ({ value: x.code, label: x.name }))}
-              values={statusFilter}
-              onValuesChange={setStatusFilter}
-              placeholder="Any status"
-              allText="Any status"
-              noun="statuses"
-              className={filterFieldClass}
-            />
-          </div>
-          <label className="block">
-            <span className={filterLabelClass}>From day</span>
-            <DateInput min={monthStart(month.y, month.m)} max={monthEnd(month.y, month.m)} value={dayFrom} onChange={setDayFrom} className={filterFieldClass} />
-          </label>
-          <label className="block">
-            <span className={filterLabelClass}>To day</span>
-            <DateInput min={dayFrom || monthStart(month.y, month.m)} max={monthEnd(month.y, month.m)} value={dayTo} onChange={setDayTo} className={filterFieldClass} />
-          </label>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-3">
-          <span className="mr-1 text-xs font-medium uppercase tracking-wider text-gray-500">Only</span>
+        <div className="tools">
+          <Select multiple aria-label="Employees" options={empOptions} values={empFilter} onValuesChange={setEmpFilter} placeholder="All employees" allText="All employees" noun="employees" className="filter" />
+          <Select multiple aria-label="Status" options={statuses.filter((x) => x.isActive).map((x) => ({ value: x.code, label: x.name }))} values={statusFilter} onValuesChange={setStatusFilter} placeholder="Any status" allText="Any status" noun="statuses" className="filter" />
+          <DateInput aria-label="From day" placeholder="From day" min={monthStart(month.y, month.m)} max={monthEnd(month.y, month.m)} value={dayFrom} onChange={setDayFrom} className="filter day" />
+          <DateInput aria-label="To day" placeholder="To day" min={dayFrom || monthStart(month.y, month.m)} max={monthEnd(month.y, month.m)} value={dayTo} onChange={setDayTo} className="filter day" />
           {([['Late', onlyLate, setOnlyLate], ['Missing OUT', onlyMissingOut, setOnlyMissingOut], ['Comp off given', onlyCompOff, setOnlyCompOff]] as const).map(([text, on, set]) => (
-            <label key={text} className={`inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors ${on ? 'border-blue-600 bg-blue-600 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'}`}>
-              <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} className="sr-only" />
-              {text}
-            </label>
+            <button key={text} type="button" className="cols" aria-pressed={on} onClick={() => set(!on)}>{text}</button>
           ))}
-          {filtersOn && (
-            <button type="button" onClick={clearFilters} className="ml-1 text-sm font-medium text-blue-600 hover:text-blue-800">Clear all</button>
-          )}
-          <p className="ml-auto text-xs text-gray-500">{loading ? '' : `Showing ${shown.length} of ${rows.length} days`}</p>
+          {filtersOn && <button type="button" className="clear" onClick={clearFilters}>Clear filters</button>}
         </div>
-      </div>
 
-      {error && !edit && <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
-
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-gray-200 text-sm">
-          <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-            <tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Employee</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">In</th><th className="px-4 py-3">Out</th><th className="px-4 py-3">Late</th><th className="px-4 py-3">Worked</th><th className="px-4 py-3 text-right">Actions</th></tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {loading ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-400">Loading…</td></tr>
-            ) : shown.length === 0 ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-500">{filtersOn ? 'Nothing matches these filters.' : 'No attendance this month.'}</td></tr>
-            ) : (
-              shown.map((r) => (
+        <div className="scroll">
+          <table aria-busy={loading}>
+            <thead>
+              <tr>
+                {sortHead('employee', 'Employee')}
+                {sortHead('date', 'Date')}
+                {sortHead('status', 'Status')}
+                {sortHead('in', 'In')}
+                {sortHead('out', 'Out')}
+                {sortHead('late', 'Late')}
+                {sortHead('worked', 'Worked')}
+                {sortHead('approval', 'Approval')}
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {!loading && visible.map((r) => (
                 <tr key={r.id}>
-                  <td className="px-4 py-3 whitespace-nowrap text-gray-900">{new Date(`${r.date}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' })}</td>
-                  <td className="px-4 py-3 text-gray-900">{r.employeeName} <span className="text-xs text-gray-400">{r.employeeCode}</span></td>
-                  <td className="px-4 py-3"><StatusBadge name={r.statusName} color={r.statusColor} approved={r.approved} /></td>
-                  <td className="px-4 py-3 font-mono text-[13px] text-gray-700">{r.inLocal ?? '—'}</td>
-                  <td className="px-4 py-3 font-mono text-[13px] text-gray-700">{r.outLocal ?? '—'}</td>
-                  <td className="px-4 py-3 text-gray-700">{r.lateMinutes ? `${r.lateMinutes} min` : '—'}</td>
-                  <td className="px-4 py-3 text-gray-700">{minutesText(r.workedMinutes)}</td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
-                    {!r.approved && <button type="button" onClick={() => approve(r)} className="mr-3 text-xs font-medium text-green-700 hover:text-green-900">Approve</button>}
-                    {(isHr || !r.approved) ? <button type="button" onClick={() => open(r)} className="text-xs font-medium text-blue-600 hover:text-blue-800">Edit</button> : <span className="text-xs text-gray-400">Approved</span>}
+                  <td className={sorted('employee')}>
+                    <div className="who">
+                      <span className="av" aria-hidden="true">{r.employeeName.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>
+                      <div>
+                        <b>{r.employeeName}</b>
+                        <small className="code">{r.employeeCode}</small>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Date" className={`nowrap ${sorted('date')}`}>{new Date(`${r.date}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' })}</td>
+                  <td data-label="Status" className={`nowrap ${sorted('status')}`}>
+                    <span className="status" style={{ '--c': r.statusColor } as React.CSSProperties}>{r.statusName}</span>
+                  </td>
+                  <td data-label="In" className={sorted('in')}>{r.inLocal ?? <span className="none">—</span>}</td>
+                  <td data-label="Out" className={sorted('out')}>{r.outLocal ?? <span className="none">—</span>}</td>
+                  <td data-label="Late" className={`nowrap ${sorted('late')}`}>{r.lateMinutes ? <span className="pill warn">{r.lateMinutes} min</span> : <span className="none">—</span>}</td>
+                  <td data-label="Worked" className={`nowrap ${sorted('worked')}`}>{minutesText(r.workedMinutes)}</td>
+                  <td data-label="Approval" className={sorted('approval')}><span className={`pill ${r.approved ? '' : 'warn'}`}>{r.approved ? 'Approved' : 'Pending'}</span></td>
+                  <td>
+                    <div className="acts">
+                      {!r.approved && <button type="button" className="view solid" onClick={() => approve(r)}>Approve</button>}
+                      {(isHr || !r.approved) && <button type="button" className="view" onClick={() => open(r)}>Edit</button>}
+                    </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {(loading || ordered.length === 0) && (
+          <div className="empty">{loading ? 'Loading...' : filtersOn ? 'Nothing matches these filters.' : 'No attendance this month.'}</div>
+        )}
+        <Pagination page={Math.min(page, lastPage)} pageSize={pageSize} total={ordered.length} pageSizes={[25, 50, 100]} onPageChange={setPage} onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} />
+      </section>
 
       {edit && (
-        <Drawer
+        <Modal
+          themed
           title={edit.isNew ? 'Add or correct a day' : `Edit ${edit.date}`}
+          subtitle={edit.isNew ? undefined : edit.employeeName}
+          busy={saving}
           onClose={() => setEdit(null)}
           footer={
             <>
-              <button type="button" onClick={() => setEdit(null)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
-              <button type="button" onClick={save} disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">{saving ? 'Saving…' : 'Save and approve'}</button>
+              <button type="button" className="btn" onClick={() => setEdit(null)}>Cancel</button>
+              <button type="button" className="btn pri" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save and approve'}</button>
             </>
           }
         >
-          {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
-          {edit.isNew ? (
-            <>
-              <label className="block text-sm font-medium text-gray-700">Find employee
-                <input type="search" className={fieldClass} placeholder="Name or code…" value={empSearch} onChange={(e) => setEmpSearch(e.target.value)} />
-              </label>
-              <label className="block text-sm font-medium text-gray-700">Employee
-                <Select className={fieldClass} value={edit.employeeId || ''} onChange={(e) => setEdit({ ...edit, employeeId: Number(e.target.value) })}>
+          <div className="fields">
+            {edit.isNew && (
+              <>
+                <TextField label="Find employee" type="search" value={empSearch} onChange={setEmpSearch} />
+                <SelectField label="Employee" value={String(edit.employeeId || '')} onChange={(v) => setEdit({ ...edit, employeeId: Number(v) })}>
                   <option value="">Select…</option>
                   {emps.map((e) => <option key={e.id} value={e.id}>{[e.profile?.name, e.profile?.lastName].filter(Boolean).join(' ')} ({e.employeeCode})</option>)}
-                </Select>
-              </label>
-              <label className="block text-sm font-medium text-gray-700">Date
-                <DateInput className={fieldClass} value={edit.date} onChange={(v) => setEdit({ ...edit, date: v })} />
-              </label>
-            </>
-          ) : (
-            <p className="text-sm text-gray-600">{edit.employeeName}</p>
-          )}
-          <div className="grid grid-cols-2 gap-4">
-            <label className="block text-sm font-medium text-gray-700">IN time<input type="time" className={fieldClass} value={edit.inTime} onChange={(e) => setEdit({ ...edit, inTime: e.target.value })} /></label>
-            <label className="block text-sm font-medium text-gray-700">OUT time<input type="time" className={fieldClass} value={edit.outTime} onChange={(e) => setEdit({ ...edit, outTime: e.target.value })} /></label>
-          </div>
-          <p className="-mt-2 text-xs text-gray-500">Times are in the employee's own timezone. Late and half day are worked out again from the IN time.</p>
-          <label className={`flex items-start gap-3 text-sm ${compOffApplies ? 'text-gray-700' : 'text-gray-400'}`}>
-            <input type="checkbox" disabled={!compOffApplies} className="mt-0.5 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50" checked={compOffApplies && edit.compOffEligible} onChange={(e) => setEdit({ ...edit, compOffEligible: e.target.checked })} />
-            <span>
-              <span className="font-medium">Eligible for comp off</span>
-              <span className="block text-xs text-gray-500">
-                {edit.hadCompOff
-                  ? 'Comp off was given for this day. Un-tick it and save to take it back (only if it has not been used).'
-                  : compOffApplies
-                    ? 'Credited the moment you approve.'
-                    : 'Only for a day worked on a holiday or weekly off. Set the status to "Worked on holiday" or "Worked on weekly off" first.'}
-              </span>
-            </span>
-          </label>
-          <label className="block text-sm font-medium text-gray-700">Status
-            <Select className={fieldClass} value={edit.statusCode} onChange={(e) => setEdit({ ...edit, statusCode: e.target.value })}>
+                </SelectField>
+                <DateField className="full" label="Date" value={edit.date} onChange={(v) => setEdit({ ...edit, date: v })} />
+              </>
+            )}
+            <TextField label="IN time" type="time" value={edit.inTime} onChange={(v) => setEdit({ ...edit, inTime: v })} />
+            <TextField label="OUT time" type="time" value={edit.outTime} onChange={(v) => setEdit({ ...edit, outTime: v })} hint="Times are in the employee's own timezone." />
+            <SelectField className="full" label="Status" value={edit.statusCode} onChange={(v) => setEdit({ ...edit, statusCode: v })}>
               <option value="">Work it out from the times</option>
               {allowed.map((s) => <option key={s.code} value={s.code}>{s.name}</option>)}
-            </Select>
-          </label>
-          <label className="block text-sm font-medium text-gray-700">Remarks
-            <input className={fieldClass} maxLength={150} value={edit.remarks} onChange={(e) => setEdit({ ...edit, remarks: e.target.value })} placeholder="Optional" />
-          </label>
-        </Drawer>
+            </SelectField>
+            <TextField className="full" label="Remarks" maxLength={150} value={edit.remarks} onChange={(v) => setEdit({ ...edit, remarks: v })} />
+            <label className="switch full">
+              <input type="checkbox" disabled={!compOffApplies} checked={compOffApplies && edit.compOffEligible} onChange={(e) => setEdit({ ...edit, compOffEligible: e.target.checked })} />
+              <span>
+                <b>Eligible for comp off</b>
+                <small className="block text-gray-500">
+                  {edit.hadCompOff
+                    ? 'Comp off was given for this day. Un-tick it and save to take it back (only if it has not been used).'
+                    : compOffApplies
+                      ? 'Credited the moment you approve.'
+                      : 'Only for a day worked on a holiday or weekly off. Set the status to "Worked on holiday" or "Worked on weekly off" first.'}
+                </small>
+              </span>
+            </label>
+            {error && <p role="alert" className="fail full">{error}</p>}
+          </div>
+        </Modal>
       )}
     </div>
   );

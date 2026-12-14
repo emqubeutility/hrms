@@ -86,77 +86,89 @@ export default function MarkAttendancePage() {
   const rec = state?.record;
   const isIn = state?.next === 'IN';
 
+  const moodRow = isIn && !!state?.settings.moodEnabled && state.settings.moods.length > 0 && !rec?.firstInAt;
+  const off = busy || !state?.canMark;
+  const done = !!rec?.firstInAt && !!rec?.lastOutAt;
+  const facts: [string, string, boolean?][] = [
+    ['In', rec?.firstInAt ? timeIn(rec.firstInAt, tz) : '—'],
+    ['Out', rec?.lastOutAt ? timeIn(rec.lastOutAt, tz) : '—'],
+    ['Worked', rec && rec.workedMinutes !== null ? minutesText(rec.workedMinutes) : '—'],
+    ['Late', rec && rec.lateMinutes > 0 ? `${rec.lateMinutes} min` : '—', !!rec && rec.lateMinutes > 0],
+  ];
+
   return (
-    <div className="mx-auto max-w-xl space-y-5">
+    <div className="am">
       <div>
-        <h2 className="text-2xl font-bold text-gray-900">Mark attendance</h2>
-        <p className="mt-1 text-gray-500">Press IN when you start and OUT when you finish. Times use your location's timezone.</p>
+        <h2>Mark attendance</h2>
+        <p>Press IN when you start and OUT when you finish. Times use your location&apos;s timezone.</p>
       </div>
 
-      {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
-      {notice && <p className="rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-sm text-green-700">{notice}</p>}
-      {geoNote && <p className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">{geoNote}</p>}
+      {error && <p role="alert" className="note bad">{error}</p>}
+      {notice && <p className="note ok">{notice}</p>}
+      {geoNote && <p role="alert" className="note warn">{geoNote}</p>}
 
       {!state ? (
-        !error && <p className="text-sm text-gray-400">Loading…</p>
+        !error && <p>Loading…</p>
       ) : (
-        <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-          <div className="text-center">
-            <p className="text-sm text-gray-500">{localDate}</p>
-            <p className="mt-1 font-mono text-4xl font-semibold tracking-tight text-gray-900">{localClock}</p>
-            <p className="mt-1 text-xs text-gray-400">{tz}</p>
-          </div>
-
-          {rec && (
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm text-gray-600">
-              <StatusBadge name={rec.statusName} color={rec.statusColor} approved={rec.approved} />
-              {rec.firstInAt && <span>In {timeIn(rec.firstInAt, tz)}</span>}
-              {rec.lastOutAt && <span>Out {timeIn(rec.lastOutAt, tz)}</span>}
-              {rec.lateMinutes > 0 && <span className="text-amber-700">{rec.lateMinutes} min late</span>}
-              {rec.workedMinutes !== null && <span>Worked {minutesText(rec.workedMinutes)}</span>}
+        <div className="cols">
+          <section className="punch">
+            <div className="time">
+              <span>{localDate}</span>
+              <strong>{localClock}</strong>
+              <small>{tz}</small>
             </div>
-          )}
-
-          {isIn && state.settings.moodEnabled && state.settings.moods.length > 0 && !rec?.firstInAt && (
-            <div className="mt-6">
-              <p className="text-center text-sm font-medium text-gray-700">How are you feeling today? Tap one to mark IN.</p>
-              <div className="mt-2 flex justify-center gap-2">
-                {state.settings.moods.map((m) => (
-                  <button key={m} type="button" onClick={() => press(m)} disabled={busy || !state.canMark} className="rounded-xl border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:border-blue-600 hover:bg-blue-50 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
-                    <span className="mr-1.5">{MOOD_ICON[m] ?? ''}</span>{m}
-                  </button>
-                ))}
-              </div>
+            <div className="act">
+              <button type="button" className={`go ${isIn ? 'in' : 'out'}`} onClick={() => press()} disabled={off}>
+                <span>{busy ? 'Please wait…' : done ? 'Done' : isIn ? 'Mark IN' : 'Mark OUT'}</span>
+              </button>
+              {!state.canMark && state.blockedReason && <p className="note warn">{state.blockedReason}</p>}
+              {moodRow && (
+                <div className="moods">
+                  <p>How are you feeling today? Tap one to mark IN.</p>
+                  <div>
+                    {state.settings.moods.map((m) => (
+                      <button key={m} type="button" onClick={() => press(m)} disabled={off}>
+                        <span aria-hidden="true">{MOOD_ICON[m] ?? ''}</span>
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {gps !== 'OFF' && (
+                <p className="geo">{coords ? `Location captured (${coords})` : `Your browser will ask to share your location${gps === 'REQUIRED' ? ' (required)' : ''}.`}</p>
+              )}
             </div>
-          )}
+          </section>
 
-          {gps !== 'OFF' && (
-            <p className="mt-3 text-center text-xs text-gray-400">
-              {coords ? `Location captured (${coords})` : `Your browser will ask to share your location${gps === 'REQUIRED' ? ' (required)' : ''}.`}
-            </p>
-          )}
-
-          <button
-            type="button"
-            onClick={() => press()}
-            disabled={busy || !state.canMark}
-            className={`mt-6 w-full rounded-xl py-4 text-lg font-semibold text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${isIn ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'}`}
-          >
-            {busy ? 'Please wait…' : isIn ? 'Mark IN' : 'Mark OUT'}
-          </button>
-          {!state.canMark && state.blockedReason && <p className="mt-3 text-center text-sm text-amber-700">{state.blockedReason}</p>}
-
-          {state.punches.length > 0 && (
-            <ul className="mt-6 divide-y divide-gray-100 border-t border-gray-100 pt-3 text-sm">
-              {state.punches.map((p, i) => (
-                <li key={i} className="flex justify-between py-1.5">
-                  <span className={p.type === 'IN' ? 'font-medium text-green-700' : 'font-medium text-red-700'}>{p.type}</span>
-                  <span className="font-mono text-gray-700">{timeIn(p.at, tz)}</span>
-                </li>
+          <section className="today">
+            <header>
+              <h3>Today</h3>
+              {rec ? <StatusBadge name={rec.statusName} color={rec.statusColor} approved={rec.approved} /> : <span className="chip">Not marked yet</span>}
+            </header>
+            <dl>
+              {facts.map(([label, value, late]) => (
+                <div key={label} className={late ? 'late' : ''}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
               ))}
-            </ul>
-          )}
-        </section>
+            </dl>
+            <h4>Punches</h4>
+            {state.punches.length === 0 ? (
+              <p className="none">Nothing recorded yet.</p>
+            ) : (
+              <ul>
+                {state.punches.map((p, i) => (
+                  <li key={i} className={p.type === 'IN' ? 'in' : 'out'}>
+                    <b>{p.type}</b>
+                    <span>{timeIn(p.at, tz)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       )}
     </div>
   );

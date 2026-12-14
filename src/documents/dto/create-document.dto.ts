@@ -42,4 +42,10 @@ export class CreateDocumentDto {
   @IsOptional()
   @IsBoolean()
   isSelf?: boolean;
+
+  /** Renewal: the document this one replaces. The old one is kept as history, marked inactive. */
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  renewsId?: number;
 }

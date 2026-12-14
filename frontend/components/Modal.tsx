@@ -18,6 +18,7 @@ export default function Modal({
   footer,
   size = 'md',
   busy = false,
+  themed = false,
 }: {
   title: string;
   subtitle?: string;
@@ -28,6 +29,8 @@ export default function Modal({
   size?: keyof typeof WIDTH;
   /** Blocks closing while true. */
   busy?: boolean;
+  /** The redesigned popup look (ui-mockups/hrms-fields-modals-v1.html), styled by .ph-modal. */
+  themed?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
@@ -68,7 +71,7 @@ export default function Modal({
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 sm:items-center sm:p-6" onKeyDown={onKeyDown}>
       <div className="fixed inset-0 bg-black/40" onClick={() => !busy && onClose()} aria-hidden="true" />
-      <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`relative my-auto flex max-h-[calc(100vh-3rem)] w-full flex-col rounded-2xl bg-white shadow-xl outline-none ${WIDTH[size]}`}>
+      <div ref={panel} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} className={`relative my-auto flex max-h-[calc(100vh-3rem)] w-full flex-col rounded-2xl bg-white shadow-xl outline-none ${themed ? 'ph ph-modal ' : ''}${WIDTH[size]}`}>
         <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-4">
           <div>
             <h4 className="text-lg font-semibold text-gray-900">{title}</h4>

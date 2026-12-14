@@ -443,7 +443,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <div className="absolute right-0 z-40 mt-2 w-52 overflow-hidden rounded-xl border border-gray-200 bg-white py-1 text-sm shadow-lg">
                     <p className="border-b border-gray-100 px-4 py-2"><b className="block truncate text-gray-900">{displayName}</b><span className="text-xs text-gray-500">{roleLabel}</span></p>
                     <Link href="/account" className="block px-4 py-2 text-gray-700 hover:bg-gray-50">My account</Link>
-                    <Link href="/change-password"className="block px-4 py-2 text-gray-700 hover:bg-gray-50">Change password</Link>
                     <button type="button" onClick={doLogout} className="block w-full px-4 py-2 text-left text-red-600 hover:bg-red-50">Logout</button>
                   </div>
                 )}

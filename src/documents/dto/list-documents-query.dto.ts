@@ -1,4 +1,4 @@
-import { IsOptional, IsInt, IsString, IsBoolean } from 'class-validator';
+import { IsOptional, IsInt, IsString, IsBoolean, IsIn } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 
 export class ListDocumentsQueryDto {
@@ -21,6 +21,11 @@ export class ListDocumentsQueryDto {
   @IsOptional()
   @IsInt()
   expiringWithinDays?: number;
+
+  /** 'expired': only documents whose expiry date has passed. (Expiring soon uses expiringWithinDays.) */
+  @IsOptional()
+  @IsIn(['expired'])
+  expiry?: 'expired';
 
   @IsOptional()
   @IsString()

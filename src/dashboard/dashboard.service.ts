@@ -56,6 +56,11 @@ export class DashboardService {
     const meId = me?.isActive ? me.id : null;
     const today = day(todayStr);
 
+    // PRO follows documents, not attendance or leave: their home page is its own.
+    if (u.userTypeId === UserType.PRO) {
+      return { today: todayStr, role: 'PRO', mine: null, team: null, hr: null, charts: null, pro: await this.proNumbers(u, today, todayStr) };
+    }
+
     const mine = meId === null ? null : await this.mineToday(meId, today, todayStr);
     const scope = await this.scope(u, meId);
     const team = scope ? await this.teamToday(scope, today, todayStr) : null;
@@ -169,6 +174,43 @@ export class DashboardService {
       this.prisma.document.count({ where: { ...base, expiryDate: { gte: today, lte: day(addDays(todayStr, 30)) } } }),
     ]);
     return { documentsExpired: expired, documentsExpiring: expiring };
+  }
+
+  /** PRO home page: documents to renew and who has none on file, within the chosen branches. */
+  private async proNumbers(u: CurrentUserPayload, today: Date, todayStr: string) {
+    const inBranch: Prisma.EmployeeWhereInput = u.activeBranchIds ? { branchId: { in: u.activeBranchIds } } : {};
+    // Same rule as the Expired and Expiring soon tabs of Documents, so the numbers agree.
+    const base: Prisma.DocumentWhereInput = { isActive: true, ...(u.activeBranchIds ? { profile: { employee: inBranch } } : {}) };
+    const monthStart = (n: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + n, 1));
+    const withoutDocs: Prisma.EmployeeWhereInput = { ...inBranch, isActive: true, profile: { documents: { none: { isActive: true } } } };
+    const [dated, missingCount, missing] = await Promise.all([
+      this.prisma.document.findMany({
+        where: { ...base, expiryDate: { not: null, lt: monthStart(6) > day(addDays(todayStr, 91)) ? monthStart(6) : day(addDays(todayStr, 91)) } },
+        orderBy: { expiryDate: 'asc' },
+        select: { id: true, documentTitle: true, expiryDate: true, documentType: { select: { name: true } }, profile: { select: { name: true, lastName: true } } },
+      }),
+      this.prisma.employee.count({ where: withoutDocs }),
+      this.prisma.employee.findMany({ where: withoutDocs, take: 5, orderBy: { dateOfJoining: 'desc' }, select: { id: true, employeeCode: true, profile: { select: { name: true, lastName: true } } } }),
+    ]);
+    const fullName = (p: { name: string; lastName: string | null }) => [p.name, p.lastName].filter(Boolean).join(' ');
+    const rows = dated.map((d) => ({ id: String(d.id), name: fullName(d.profile), type: d.documentType.name, expiry: iso(d.expiryDate as Date) }));
+    const until = (n: number) => addDays(todayStr, n);
+    const due = rows.filter((r) => r.expiry <= until(90));
+    const byType = new Map<string, number>();
+    for (const r of due) byType.set(r.type, (byType.get(r.type) ?? 0) + 1);
+    return {
+      expired: rows.filter((r) => r.expiry < todayStr).length,
+      within30: rows.filter((r) => r.expiry >= todayStr && r.expiry <= until(30)).length,
+      within90: rows.filter((r) => r.expiry >= todayStr && r.expiry <= until(90)).length,
+      action: due.slice(0, 8),
+      byType: [...byType.entries()].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 6),
+      months: Array.from({ length: 6 }, (_, i) => {
+        const month = iso(monthStart(i)).slice(0, 7);
+        return { month, count: rows.filter((r) => r.expiry >= todayStr && r.expiry.startsWith(month)).length };
+      }),
+      missingCount,
+      missing: missing.map((e) => ({ employeeId: e.id, name: fullName(e.profile), code: e.employeeCode })),
+    };
   }
 
   /* ------------------------------------------------------------------ attendance trend */
@@ -436,9 +478,9 @@ export class DashboardService {
       if (leaveWaiting) out.push({ id: 'wait-leave', kind: 'APPROVAL_WAITING', title: `${leaveWaiting} leave request${leaveWaiting === 1 ? '' : 's'} waiting`, detail: 'Waiting for your decision', href: '/leave/team', at: nowIso });
       if (corrWaiting) out.push({ id: 'wait-corr', kind: 'APPROVAL_WAITING', title: `${corrWaiting} attendance correction${corrWaiting === 1 ? '' : 's'} waiting`, detail: 'Waiting for your decision', href: '/attendance/corrections', at: nowIso });
     }
-    if (this.isHr(u)) {
+    if (this.isHr(u) || u.userTypeId === UserType.PRO) {
       const h = await this.hrNumbers(u, today, todayStr);
-      if (h.documentsExpiring || h.documentsExpired) out.push({ id: 'docs', kind: 'DOCUMENT_EXPIRING', title: `${h.documentsExpired} expired, ${h.documentsExpiring} expiring documents`, detail: 'Expiring within 30 days', href: '/documents', at: nowIso });
+      if (h.documentsExpiring || h.documentsExpired) out.push({ id: 'docs', kind: 'DOCUMENT_EXPIRING', title: `${h.documentsExpired} expired, ${h.documentsExpiring} expiring documents`, detail: 'Expiring within 30 days', href: h.documentsExpired ? '/documents?tab=expired' : '/documents?tab=expiring', at: nowIso });
     }
     if (u.userTypeId === UserType.SystemAdmin) {
       const lic = await this.prisma.systemConfiguration.findUnique({ where: { name: 'Trade Licence Expiry Date' }, select: { value: true } });

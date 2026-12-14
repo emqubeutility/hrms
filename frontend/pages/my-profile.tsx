@@ -6,7 +6,10 @@ import { AttendanceRow, getMyAttendance } from '../lib/attendance-marking-api';
 import { getHighlights, type Highlights } from '../lib/highlights-api';
 import { Icon, type IconName } from '../components/dashboard/ui';
 
-const TABS = ['Work', 'Personal', 'Contact', 'Family', 'Bank'] as const;
+/** Blocks switched off for now. Set one to true to bring it back. */
+const SHOW = { family: false, kudos: false, goals: false, trainingAssets: false };
+type Tab = 'Work' | 'Personal' | 'Contact' | 'Family' | 'Bank';
+const TABS = (['Work', 'Personal', 'Contact', 'Family', 'Bank'] as Tab[]).filter((t) => t !== 'Family' || SHOW.family);
 const DAY = 86400000;
 const ATTENDANCE_DAYS = 45;
 
@@ -48,7 +51,7 @@ export default function MyProfilePage() {
   const [data, setData] = useState<EmployeeProfileResponse | null>(null);
   const [dependants, setDependants] = useState<Dependant[]>([]);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Work');
+  const [tab, setTab] = useState<Tab>('Work');
   const [photo, setPhoto] = useState<string | null>(null);
   // The two below are extras: undefined while loading, null if they could not be loaded.
   const [attendance, setAttendance] = useState<AttendanceRow[] | null | undefined>();
@@ -242,7 +245,7 @@ export default function MyProfilePage() {
           </div>
           <div className="actions">
             <Link href="/leave/my">Apply leave</Link>
-            <Link href="/change-password">Change password</Link>
+            <Link href="/account">Change password</Link>
           </div>
         </header>
 
@@ -445,7 +448,7 @@ export default function MyProfilePage() {
           )}
         </article>
 
-        <article className="card c8">
+        <article className={`card ${SHOW.kudos ? 'c8' : 'c12'}`}>
           <div className="head">
             <h3>Awards and recognition</h3>
             {awards.length > 0 && <span className="pill" style={vars({ '--c': 'var(--gold)' })}>{awards.length} earned</span>}
@@ -462,17 +465,19 @@ export default function MyProfilePage() {
             </div>
           )}
         </article>
-        <article className="card c4">
-          <div className="head"><h3>Kudos from the team</h3></div>
-          {kudos.length === 0 ? none : kudos.slice(0, 3).map((k) => (
-            <div key={k.id} className="row">
-              <span className="av">{initialsOf(k.title)}</span>
-              <div><b>{k.title}</b><small>“{k.detail}”</small></div>
-            </div>
-          ))}
-        </article>
+        {SHOW.kudos && (
+          <article className="card c4">
+            <div className="head"><h3>Kudos from the team</h3></div>
+            {kudos.length === 0 ? none : kudos.slice(0, 3).map((k) => (
+              <div key={k.id} className="row">
+                <span className="av">{initialsOf(k.title)}</span>
+                <div><b>{k.title}</b><small>“{k.detail}”</small></div>
+              </div>
+            ))}
+          </article>
+        )}
 
-        <article className="card c5">
+        <article className={`card ${SHOW.goals ? 'c5' : 'c8'}`}>
           <div className="head"><h3>Attendance, last {ATTENDANCE_DAYS} days</h3></div>
           <div className="heat" role="img" aria-label={attendance ? `${present} days present, ${late} late` : 'Attendance not loaded'}>
             {days.map((d) => {
@@ -489,15 +494,17 @@ export default function MyProfilePage() {
             <span style={vars({ '--c': '#eee7e9' })}><em />Off or no record</span>
           </div>
         </article>
-        <article className="card c3">
-          <div className="head"><h3>Goals this year</h3></div>
-          {goals.length === 0 ? none : goals.map((g) => (
-            <div key={g.id}>
-              <div className="split"><span>{g.title}</span><b>{g.target === 100 ? `${g.current}%` : `${g.current}/${g.target}`}</b></div>
-              <div className="meter" style={vars({ '--w': `${Math.min(100, ((g.current ?? 0) / (g.target || 1)) * 100)}%` })}><i /></div>
-            </div>
-          ))}
-        </article>
+        {SHOW.goals && (
+          <article className="card c3">
+            <div className="head"><h3>Goals this year</h3></div>
+            {goals.length === 0 ? none : goals.map((g) => (
+              <div key={g.id}>
+                <div className="split"><span>{g.title}</span><b>{g.target === 100 ? `${g.current}%` : `${g.current}/${g.target}`}</b></div>
+                <div className="meter" style={vars({ '--w': `${Math.min(100, ((g.current ?? 0) / (g.target || 1)) * 100)}%` })}><i /></div>
+              </div>
+            ))}
+          </article>
+        )}
         <article className="card c4">
           <div className="head">
             <h3>Leave balance</h3>
@@ -543,7 +550,7 @@ export default function MyProfilePage() {
           )}
         </article>
 
-        <article className="card c4">
+        <article className={`card ${SHOW.trainingAssets ? 'c4' : 'c6'}`}>
           <div className="head"><h3>My team</h3></div>
           {!boss && !extra?.team.length ? none : [...(boss ? [boss] : []), ...(extra?.team ?? [])].slice(0, 4).map((p) => (
             <div key={p.id} className="row">
@@ -553,7 +560,7 @@ export default function MyProfilePage() {
             </div>
           ))}
         </article>
-        <article className="card c4">
+        <article className={`card ${SHOW.trainingAssets ? 'c4' : 'c6'}`}>
           <div className="head"><h3>Skills</h3></div>
           {skills.length === 0 ? <p className="muted">No skills on file.</p> : skills.map((k, i) => (
             <div key={i}>
@@ -562,15 +569,17 @@ export default function MyProfilePage() {
             </div>
           ))}
         </article>
-        <article className="card c4">
-          <div className="head"><h3>Training and assets</h3></div>
-          {learning.length === 0 ? none : learning.map((l) => (
-            <div key={l.id} className="row">
-              <span className="ico" aria-hidden="true">{l.kind === 'ASSET' ? '💻' : '🎓'}</span>
-              <div><b>{l.title}</b><small>{l.detail}</small></div>
-            </div>
-          ))}
-        </article>
+        {SHOW.trainingAssets && (
+          <article className="card c4">
+            <div className="head"><h3>Training and assets</h3></div>
+            {learning.length === 0 ? none : learning.map((l) => (
+              <div key={l.id} className="row">
+                <span className="ico" aria-hidden="true">{l.kind === 'ASSET' ? '💻' : '🎓'}</span>
+                <div><b>{l.title}</b><small>{l.detail}</small></div>
+              </div>
+            ))}
+          </article>
+        )}
       </div>
       <p className="muted" style={{ marginTop: 16, fontSize: 12 }}>Read-only. Account and ID numbers are masked. To change any detail, contact HR.</p>
     </div>

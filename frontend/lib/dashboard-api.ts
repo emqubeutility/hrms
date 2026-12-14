@@ -22,9 +22,22 @@ export interface TeamToday {
   pendingTrend?: number[];
   date: string;
 }
+export interface ProSummary {
+  expired: number;
+  within30: number;
+  within90: number;
+  /** Expired and expiring within 90 days, the oldest date first. */
+  action: { id: string; name: string; type: string; expiry: string }[];
+  byType: { name: string; count: number }[];
+  months: { month: string; count: number }[];
+  missingCount: number;
+  missing: { employeeId: number; name: string; code: string }[];
+}
 export interface DashboardSummary {
   today: string;
-  role: 'HR' | 'MANAGER' | 'EMPLOYEE';
+  role: 'HR' | 'MANAGER' | 'EMPLOYEE' | 'PRO';
+  /** Sent only to PRO. */
+  pro?: ProSummary;
   mine: MineToday | null;
   team: TeamToday | null;
   hr: { documentsExpired: number; documentsExpiring: number } | null;

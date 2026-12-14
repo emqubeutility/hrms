@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { AttendanceRow, Regularization, cancelCorrection, getMyAttendance, getMyCorrections, minutesText, requestCorrection } from '../../lib/attendance-marking-api';
-import StatusBadge from '../../components/StatusBadge';
-import Drawer, { fieldClass } from '../../components/Drawer';
-import DateInput from '../../components/DateInput';
+import Modal from '../../components/Modal';
+import { DateField, TextAreaField, TextField } from '../../components/Field';
 
 const monthStart = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}-01`;
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const niceDay = (key: string, opts: Intl.DateTimeFormatOptions) => new Date(`${key}T00:00:00Z`).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
 const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).toISOString().slice(0, 10);
 
 /** The signed-in employee's own attendance, by month. */
@@ -15,7 +16,8 @@ export default function MyAttendancePage() {
   const [rows, setRows] = useState<AttendanceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [picked, setPicked] = useState(() => dayKey(new Date()));
+  const [filter, setFilter] = useState('');
   const [fixes, setFixes] = useState<Regularization[]>([]);
   const [req, setReq] = useState<{ date: string; inTime: string; outTime: string; reason: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -59,113 +61,172 @@ export default function MyAttendancePage() {
   };
 
   const label = new Date(Date.UTC(month.y, month.m, 1)).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  const shift = (d: number) => setMonth((p) => { const n = new Date(Date.UTC(p.y, p.m + d, 1)); return { y: n.getUTCFullYear(), m: n.getUTCMonth() }; });
+  const today = dayKey(new Date());
+  /** Shows another month and picks today in it, or its first day. */
+  const goTo = (y: number, m: number) => {
+    const n = new Date(Date.UTC(y, m, 1));
+    const next = { y: n.getUTCFullYear(), m: n.getUTCMonth() };
+    setMonth(next);
+    setPicked(today.startsWith(monthStart(next.y, next.m).slice(0, 7)) ? today : monthStart(next.y, next.m));
+    setFilter('');
+  };
+  const openRequest = (date: string, r?: AttendanceRow) => {
+    setError('');
+    setReq({ date, inTime: r?.inLocal ?? '', outTime: r?.outLocal ?? '', reason: '' });
+  };
 
   const summary = useMemo(() => {
-    const count: Record<string, { name: string; color: string; n: number }> = {};
-    rows.forEach((r) => { (count[r.statusCode] ??= { name: r.statusName, color: r.statusColor, n: 0 }).n++; });
+    const count: Record<string, { code: string; name: string; color: string; n: number }> = {};
+    rows.forEach((r) => { (count[r.statusCode] ??= { code: r.statusCode, name: r.statusName, color: r.statusColor, n: 0 }).n++; });
     return Object.values(count);
   }, [rows]);
 
+  const byDate = new Map(rows.map((r) => [r.date, r]));
+  const days = Array.from({ length: Number(monthEnd(month.y, month.m).slice(8)) }, (_, i) => `${monthStart(month.y, month.m).slice(0, 8)}${String(i + 1).padStart(2, '0')}`);
+  // The week starts on Monday.
+  const blanks = (new Date(Date.UTC(month.y, month.m, 1)).getUTCDay() + 6) % 7;
+  const sel = byDate.get(picked);
+  const workedHours = Math.round(rows.reduce((n, r) => n + (r.workedMinutes ?? 0), 0) / 60);
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="ac">
+      <div className="head">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">My attendance</h2>
-          <p className="mt-1 text-gray-500">Your days, times and status. "Pending" means your manager has not approved the day yet.</p>
+          <h2>My attendance</h2>
+          <p>Pick a day to see its times. &quot;Pending&quot; means your manager has not approved it yet.</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={() => shift(-1)} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50" aria-label="Previous month">←</button>
-          <span className="w-36 text-center text-sm font-medium text-gray-800">{label}</span>
-          <button type="button" onClick={() => shift(1)} className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50" aria-label="Next month">→</button>
+        <div className="month">
+          <button type="button" className="nav" onClick={() => goTo(month.y, month.m - 1)} aria-label="Previous month">‹</button>
+          <b>{label}</b>
+          <button type="button" className="nav" onClick={() => goTo(month.y, month.m + 1)} aria-label="Next month">›</button>
+          <button type="button" className="btn" onClick={() => { const d = new Date(); goTo(d.getFullYear(), d.getMonth()); }}>Today</button>
         </div>
       </div>
 
-      {error && !req && <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
-      {notice && <p className="rounded-lg border border-green-200 bg-green-50 px-3.5 py-2.5 text-sm text-green-700">{notice}</p>}
+      {error && !req && <p role="alert" className="alert">{error}</p>}
 
-      {summary.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {summary.map((s) => (
-            <span key={s.name} className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm shadow-sm">
-              <span className="mr-2 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: s.color }} />{s.name} <b className="ml-1">{s.n}</b>
-            </span>
-          ))}
+      <div className="stats">
+        {summary.map((s) => (
+          <button key={s.code} type="button" className="stat" aria-pressed={filter === s.code} style={{ '--c': s.color } as React.CSSProperties} onClick={() => setFilter(filter === s.code ? '' : s.code)}>
+            <small><span className="dot" />{s.name}</small>
+            <b>{s.n}</b>
+          </button>
+        ))}
+        <div className="stat">
+          <small>Hours worked</small>
+          <b>{workedHours}h</b>
         </div>
-      )}
+      </div>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
-        <table className="min-w-full divide-y divide-gray-200 text-sm">
-          <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-            <tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">In</th><th className="px-4 py-3">Out</th><th className="px-4 py-3">Late</th><th className="px-4 py-3">Worked</th><th className="px-4 py-3">Remarks</th><th className="px-4 py-3" /></tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {loading ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-400">Loading…</td></tr>
-            ) : rows.length === 0 ? (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-gray-500">No attendance this month.</td></tr>
+      <div className="layout">
+        <section className="card cal" aria-busy={loading}>
+          <div className="week">
+            {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <span key={d}>{d}</span>)}
+          </div>
+          <div className="days">
+            {Array.from({ length: blanks }, (_, i) => <span key={`b${i}`} />)}
+            {days.map((key) => {
+              const r = byDate.get(key);
+              const cls = ['day', r ? 'has' : '', key === today ? 'today' : '', key > today ? 'future' : '', filter && r?.statusCode !== filter ? 'dim' : ''].join(' ');
+              return (
+                <button key={key} type="button" className={cls} style={r ? ({ '--c': r.statusColor } as React.CSSProperties) : undefined} aria-pressed={key === picked} aria-label={`${niceDay(key, { weekday: 'long', day: 'numeric', month: 'long' })}${r ? `, ${r.statusName}` : ''}`} onClick={() => setPicked(key)}>
+                  <span className="n">{Number(key.slice(8))}</span>
+                  {r && <span className="s">{r.statusName}</span>}
+                  {r && (r.inLocal || r.outLocal) && <span className="t">{r.inLocal ?? '—'} – {r.outLocal ?? '…'}</span>}
+                  <span className="flags">
+                    {!!r?.lateMinutes && <i>+{r.lateMinutes}m</i>}
+                    {r && !r.approved && <i className="p" title="Waiting for approval">P</i>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="legend">
+            {loading && <span>Loading…</span>}
+            {!loading && rows.length === 0 && <span>No attendance this month.</span>}
+            <span><b>P</b> waiting for approval</span>
+            <span><b>+12m</b> minutes late</span>
+          </div>
+        </section>
+
+        <div className="side">
+          <section className="card detail" aria-live="polite">
+            <div className="banner">
+              <small>Selected day</small>
+              <h3>{niceDay(picked, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+              <span className="chip" style={{ '--c': sel?.statusColor ?? '#ffffff88' } as React.CSSProperties}>
+                <span className="dot" />
+                {sel ? `${sel.statusName}${sel.approved ? '' : ' · Pending'}` : 'No record'}
+              </span>
+            </div>
+            <div className="body">
+              {sel ? (
+                <>
+                  <dl>
+                    <div><dt>In</dt><dd>{sel.inLocal ?? '—'}</dd></div>
+                    <div><dt>Out</dt><dd>{sel.outLocal ?? '—'}</dd></div>
+                    <div><dt>Worked</dt><dd>{minutesText(sel.workedMinutes)}</dd></div>
+                    <div><dt>Late</dt><dd>{sel.lateMinutes ? `${sel.lateMinutes} min` : '—'}</dd></div>
+                  </dl>
+                  {sel.remarks && <p>{sel.remarks}</p>}
+                </>
+              ) : (
+                <p>{picked > today ? 'This day is still ahead.' : 'Nothing recorded on this day.'}</p>
+              )}
+              {picked <= today && <button type="button" className="btn pri" onClick={() => openRequest(picked, sel)}>Request correction</button>}
+            </div>
+          </section>
+
+          <section className="card fixes">
+            <header>
+              <h3>My correction requests</h3>
+              <button type="button" className="link" onClick={() => openRequest(today)}>+ New</button>
+            </header>
+            {fixes.length === 0 ? (
+              <p>No requests yet. Forgot to punch? Ask your manager to correct the day.</p>
             ) : (
-              rows.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-4 py-3 whitespace-nowrap text-gray-900">{new Date(`${r.date}T00:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: '2-digit', month: 'short', timeZone: 'UTC' })}</td>
-                  <td className="px-4 py-3"><StatusBadge name={r.statusName} color={r.statusColor} approved={r.approved} /></td>
-                  <td className="px-4 py-3 font-mono text-[13px] text-gray-700">{r.inLocal ?? '—'}</td>
-                  <td className="px-4 py-3 font-mono text-[13px] text-gray-700">{r.outLocal ?? '—'}</td>
-                  <td className="px-4 py-3 text-gray-700">{r.lateMinutes ? `${r.lateMinutes} min` : '—'}</td>
-                  <td className="px-4 py-3 text-gray-700">{minutesText(r.workedMinutes)}</td>
-                  <td className="max-w-xs truncate px-4 py-3 text-xs text-gray-500" title={r.remarks ?? ''}>{r.remarks ?? ''}</td>
-                  <td className="px-4 py-3 text-right"><button type="button" onClick={() => { setError(''); setReq({ date: r.date, inTime: r.inLocal ?? '', outTime: r.outLocal ?? '', reason: '' }); }} className="text-xs font-medium text-blue-600 hover:text-blue-800">Request correction</button></td>
-                </tr>
-              ))
+              <ul>
+                {fixes.map((f) => (
+                  <li key={f.id}>
+                    <div>
+                      <b>{niceDay(f.date, { weekday: 'short', day: '2-digit', month: 'short' })}</b>
+                      <small>{[f.requestedIn && `In ${f.requestedIn}`, f.requestedOut && `Out ${f.requestedOut}`, f.reason].filter(Boolean).join(' · ')}</small>
+                      {f.decisionNote && <small>{f.decisionNote}</small>}
+                    </div>
+                    <div className="end">
+                      <span className={`pill ${f.status.toLowerCase()}`}>{f.status.charAt(0) + f.status.slice(1).toLowerCase()}</span>
+                      {f.status === 'PENDING' && <button type="button" className="cancel" onClick={() => cancelCorrection(f.id).then(loadFixes).catch((e) => setError(e.message))}>Cancel</button>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
-          </tbody>
-        </table>
-      </div>
-
-      <section className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold text-gray-900">My correction requests</h3>
-          <button type="button" onClick={() => { setError(''); setReq({ date: new Date().toISOString().slice(0, 10), inTime: '', outTime: '', reason: '' }); }} className="text-sm font-medium text-blue-600 hover:text-blue-800">+ New request</button>
+          </section>
         </div>
-        {fixes.length === 0 ? (
-          <p className="mt-3 text-sm text-gray-500">No requests yet. Forgot to punch? Ask your manager to correct the day.</p>
-        ) : (
-          <table className="mt-3 min-w-full text-sm">
-            <thead className="text-left text-xs font-semibold uppercase tracking-wider text-gray-500"><tr><th className="py-1">Day</th><th className="py-1">In</th><th className="py-1">Out</th><th className="py-1">Reason</th><th className="py-1">Status</th><th /></tr></thead>
-            <tbody className="divide-y divide-gray-100">
-              {fixes.map((f) => (
-                <tr key={f.id}>
-                  <td className="py-1.5 font-mono text-[13px] text-gray-800">{f.date}</td>
-                  <td className="py-1.5 font-mono text-[13px] text-gray-700">{f.requestedIn ?? '—'}</td>
-                  <td className="py-1.5 font-mono text-[13px] text-gray-700">{f.requestedOut ?? '—'}</td>
-                  <td className="max-w-xs truncate py-1.5 text-gray-600" title={f.reason}>{f.reason}</td>
-                  <td className="py-1.5"><span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${f.status === 'APPROVED' ? 'border-green-200 bg-green-50 text-green-700' : f.status === 'PENDING' ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-gray-200 bg-gray-100 text-gray-600'}`}>{f.status.charAt(0) + f.status.slice(1).toLowerCase()}</span>{f.decisionNote && <span className="ml-2 text-xs text-gray-500">{f.decisionNote}</span>}</td>
-                  <td className="py-1.5 text-right">{f.status === 'PENDING' && <button type="button" onClick={() => cancelCorrection(f.id).then(loadFixes).catch((e) => setError(e.message))} className="text-xs font-medium text-red-600 hover:text-red-800">Cancel</button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+      </div>
 
       {req && (
-        <Drawer
+        <Modal
+          themed
           title="Request a correction"
+          subtitle="Times are in your local time. Your manager approves or rejects the request."
+          busy={sending}
           onClose={() => setReq(null)}
-          footer={<>
-            <button type="button" onClick={() => setReq(null)} className="rounded-lg border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">Cancel</button>
-            <button type="button" onClick={send} disabled={sending} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50">{sending ? 'Sending…' : 'Send request'}</button>
-          </>}
+          footer={
+            <>
+              <button type="button" className="btn" onClick={() => setReq(null)}>Cancel</button>
+              <button type="button" className="btn pri" onClick={send} disabled={sending}>{sending ? 'Sending…' : 'Send request'}</button>
+            </>
+          }
         >
-          {error && <p className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>}
-          <label className="block text-sm font-medium text-gray-700">Day<DateInput max={new Date().toISOString().slice(0, 10)} className={fieldClass} value={req.date} onChange={(v) => setReq({ ...req, date: v })} /></label>
-          <div className="grid grid-cols-2 gap-4">
-            <label className="block text-sm font-medium text-gray-700">IN time<input type="time" className={fieldClass} value={req.inTime} onChange={(e) => setReq({ ...req, inTime: e.target.value })} /></label>
-            <label className="block text-sm font-medium text-gray-700">OUT time<input type="time" className={fieldClass} value={req.outTime} onChange={(e) => setReq({ ...req, outTime: e.target.value })} /></label>
+          <div className="fields">
+            <DateField className="full" label="Day" max={today} value={req.date} onChange={(v) => setReq({ ...req, date: v })} />
+            <TextField label="IN time" type="time" value={req.inTime} onChange={(v) => setReq({ ...req, inTime: v })} />
+            <TextField label="OUT time" type="time" value={req.outTime} onChange={(v) => setReq({ ...req, outTime: v })} />
+            <TextAreaField className="full" label="Reason" rows={3} maxLength={300} value={req.reason} onChange={(v) => setReq({ ...req, reason: v })} placeholder="For example: forgot to press OUT" />
+            {error && <p role="alert" className="fail full">{error}</p>}
           </div>
-          <label className="block text-sm font-medium text-gray-700">Reason<textarea rows={3} maxLength={300} className={fieldClass} value={req.reason} onChange={(e) => setReq({ ...req, reason: e.target.value })} placeholder="For example: forgot to press OUT" /></label>
-          <p className="text-xs text-gray-500">Times are in your local time. Your manager approves or rejects the request.</p>
-        </Drawer>
+        </Modal>
       )}
     </div>
   );

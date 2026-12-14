@@ -1,4 +1,6 @@
+import { UserType } from '../common/constants/user-types';
 import {
+  ForbiddenException,
   Controller,
   Get,
   Post,
@@ -51,6 +53,10 @@ export class DocumentsController {
     @CurrentUser() user: CurrentUserPayload,
     @Ip() ip: string,
   ) {
+    // A renewal also switches the old document off, so it needs the same rights as editing one.
+    if (dto.renewsId !== undefined && ![UserType.SystemAdmin, UserType.HRAdmin, UserType.PRO].includes(user.userTypeId)) {
+      throw new ForbiddenException('Only HR or PRO can renew a document');
+    }
     const created = await this.documentsService.create(dto, user.profileId, ip);
     return this.okEnvelope(created, 'Document created');
   }

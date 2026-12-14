@@ -1,5 +1,5 @@
 /*
-  Floating-label fields. Design: ui-mockups/hrms-fields-modals-v1.html. Not used by any page yet.
+  Floating-label fields. Design: ui-mockups/hrms-fields-modals-v1.html. Used by the employee profile page.
 
   Floating label adapted from Uiverse.io by alexruix - https://uiverse.io/alexruix/slippery-snail-18
   MIT License, Copyright (c) alexruix (Alex Ruiz)

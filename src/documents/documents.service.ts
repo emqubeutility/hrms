@@ -50,9 +50,22 @@ export class DocumentsService {
       : 25;
     const skip = (page - 1) * pageSize;
 
-    const allowedSort = ['createdAt', 'expiryDate', 'documentTitle', 'documentTypeId'];
-    const sortBy = query.sortBy && allowedSort.includes(query.sortBy) ? query.sortBy : 'createdAt';
-    const sortOrder = query.sortOrder === 'asc' ? 'asc' : 'desc';
+    const dir: Prisma.SortOrder = query.sortOrder === 'asc' ? 'asc' : 'desc';
+    // Empty values go last in both directions.
+    const last = { sort: dir, nulls: 'last' as const };
+    const sorts: Record<string, Prisma.DocumentOrderByWithRelationInput[]> = {
+      createdAt: [{ createdAt: dir }],
+      documentTitle: [{ documentTitle: last }],
+      documentTypeId: [{ documentTypeId: dir }],
+      type: [{ documentType: { name: dir } }],
+      employee: [{ profile: { name: dir } }, { profile: { lastName: last } }],
+      issueDate: [{ issueDate: last }],
+      expiryDate: [{ expiryDate: last }],
+      status: [{ isActive: dir }, { expiryDate: last }],
+      files: [{ files: { _count: dir } }],
+    };
+    // The id keeps the order steady between pages when values are equal.
+    const orderBy = [...(sorts[query.sortBy ?? ''] ?? sorts.createdAt), { id: dir }];
 
     const where: any = {};
     // Branch scope: documents of employees in the active branches only.
@@ -76,6 +89,11 @@ export class DocumentsService {
       end.setHours(23, 59, 59, 999);
       where.expiryDate = { gte: start, lte: end };
     }
+    if (query.expiry === 'expired') {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      where.expiryDate = { lt: today };
+    }
 
     const [totalItems, items] = await Promise.all([
       this.prisma.document.count({ where }),
@@ -83,7 +101,7 @@ export class DocumentsService {
         where,
         skip,
         take: pageSize,
-        orderBy: { [sortBy]: sortOrder },
+        orderBy,
         include: {
           documentType: { select: { id: true, name: true } },
           profile: { select: { id: true, name: true, lastName: true } },
@@ -192,12 +210,21 @@ export class DocumentsService {
   }
 
   async create(dto: CreateDocumentDto, actorProfileId?: number, ip?: string) {
-    await this.assertMultipleAllowed(dto.profileId, dto.documentTypeId);
+    const renews = dto.renewsId === undefined ? null : BigInt(dto.renewsId);
+    if (renews !== null) {
+      const old = await this.prisma.document.findUnique({ where: { id: renews } });
+      if (!old || old.profileId !== dto.profileId || old.documentTypeId !== dto.documentTypeId) {
+        throw new BadRequestException('A renewal must be for the same employee and document type as the old document');
+      }
+      if (!old.isActive) throw new BadRequestException('This document has already been replaced');
+    }
+    // The document being replaced does not count against "one of this type".
+    await this.assertMultipleAllowed(dto.profileId, dto.documentTypeId, renews ?? undefined);
     const dates = await this.resolveDates(dto.documentTypeId, dto.issueDate, dto.expiryDate);
     const identityNoEnc = this.pii.encrypt(dto.identityNo);
     const identityNoHash = this.pii.hash(dto.identityNo);
 
-    const document = await this.prisma.document.create({
+    const create = this.prisma.document.create({
       data: {
         profileId: dto.profileId,
         documentTypeId: dto.documentTypeId,
@@ -216,6 +243,11 @@ export class DocumentsService {
         profile: { select: { id: true, name: true, lastName: true } },
       },
     });
+    // Both happen or neither does.
+    const document =
+      renews === null
+        ? await create
+        : (await this.prisma.$transaction([create, this.prisma.document.update({ where: { id: renews }, data: { isActive: false } })]))[0];
 
     await this.audit.log({
       actorProfileId,
@@ -223,7 +255,7 @@ export class DocumentsService {
       entityType: 'Document',
       entityId: document.id.toString(),
       ipAddress: ip,
-      metadata: { documentTypeId: dto.documentTypeId, profileId: dto.profileId },
+      metadata: { documentTypeId: dto.documentTypeId, profileId: dto.profileId, ...(renews === null ? {} : { renewsId: renews.toString() }) },
     });
 
     return this.sanitizeDocument(document, false);

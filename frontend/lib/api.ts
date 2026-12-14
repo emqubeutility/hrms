@@ -518,6 +518,8 @@ export interface CreateDocumentPayload {
   documentTitle?: string;
   remarks?: string;
   isSelf?: boolean;
+  /** Renewal: the old document this one replaces. */
+  renewsId?: number;
 }
 
 export async function getEmployees(params?: Record<string, string | number | boolean>) {
@@ -635,23 +637,6 @@ export async function deactivateDocumentType(id: number) {
 export async function getDocuments(params?: Record<string, string | number | boolean>) {
   const query = params ? '?' + new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)])).toString() : '';
   return request<Document[]>(`/documents${query}`);
-}
-
-/** A document that is expiring or has expired, with its employee and document type. */
-export interface ExpiryDocument {
-  id: string | number;
-  documentTitle: string;
-  expiryDate: string;
-  documentType: { id: number; name: string };
-  profile: { id: number; name: string; lastName: string | null; email: string | null };
-}
-
-export async function getExpiringDocuments(days: number) {
-  return request<ExpiryDocument[]>(`/documents/expiring?days=${days}`);
-}
-
-export async function getExpiredDocuments() {
-  return request<ExpiryDocument[]>('/documents/expired');
 }
 
 export async function createDocument(payload: CreateDocumentPayload) {

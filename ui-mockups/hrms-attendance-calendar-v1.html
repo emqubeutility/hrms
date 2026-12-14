@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HRMS — My attendance (calendar)</title>
+<style>
+:root{--p:#703d57;--p2:#402a2c;--s1:#957186;--s3:#d9b8c4;--t1:#faf5f7;--t2:#f3e8ed;--ink:#241715;--muted:#7d686f;--line:#eadfe4;--bg:#f8f4f5;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+main{max-width:1180px;margin:0 auto;padding:24px;display:grid;gap:14px}
+h1{font-size:22px}h2{font-size:17px}h3{font-size:15px}p,small{color:var(--muted)}
+.card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 22px #402a2c0a;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.month{display:flex;align-items:center;gap:6px}
+.month b{min-width:150px;text-align:center;font-size:15px}
+.nav{width:36px;height:36px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:16px}
+.btn{border:1px solid var(--s3);border-radius:12px;padding:8px 16px;font-weight:600;color:var(--p);background:#fff}
+.btn.pri{background:var(--p);border-color:var(--p);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{padding:12px 16px;border-radius:16px;text-align:left;border:1px solid var(--line);background:#fff;transition:.25s var(--ease)}
+.stat small{display:flex;align-items:center;gap:7px;font-size:12px}
+.stat b{font-size:22px}
+.stat:hover{translate:0 -2px}
+.stat[aria-pressed=true]{border-color:var(--p);background:var(--t1)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.cal{padding:14px}
+.week,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.week{margin-bottom:8px}
+.week span{text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.day{min-height:96px;border:1px solid var(--line);border-radius:14px;padding:8px;text-align:left;display:flex;flex-direction:column;gap:3px;position:relative;background:#fff;transition:.2s var(--ease)}
+.day:hover{border-color:var(--s3);translate:0 -2px;box-shadow:0 10px 20px #402a2c12}
+.day.has{background:color-mix(in srgb,var(--c) 9%,#fff);border-color:color-mix(in srgb,var(--c) 30%,#fff)}
+.day.off{background:repeating-linear-gradient(135deg,#f4f0f2 0 6px,#faf8f9 6px 12px)}
+.day.blank{visibility:hidden}
+.day.future{color:#b3a5ab}
+.day[aria-pressed=true]{outline:2px solid var(--p);outline-offset:1px}
+.day .n{font-weight:700;font-size:13px;width:24px;height:24px;display:grid;place-items:center;border-radius:8px}
+.day.today .n{background:var(--p);color:#fff}
+.day .s{font-size:11.5px;font-weight:700;color:color-mix(in srgb,var(--c) 70%,#000);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day .t{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.flags{position:absolute;right:8px;top:9px;display:flex;gap:4px}
+.flags i{font-style:normal;font-size:10px;font-weight:800;border-radius:6px;padding:1px 5px;background:#fdf0dd;color:#8f5b0a}
+.flags i.p{background:#fff;border:1px dashed var(--s1);color:var(--p)}
+.day.dim{opacity:.28}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.side{position:sticky;top:12px;display:grid;gap:14px}
+.detail{overflow:hidden}
+.banner{padding:16px 18px;color:#fff;background:linear-gradient(120deg,var(--p2),var(--p) 65%,var(--s1))}
+.banner small{color:#ffffffc9}.banner h2{font-size:18px}
+.banner .chip{display:inline-flex;align-items:center;gap:7px;margin-top:8px;border:1px solid #ffffff40;background:#ffffff14;border-radius:99px;padding:2px 11px;font-size:12px}
+.body{padding:16px 18px;display:grid;gap:12px}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.facts div{border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.facts b{display:block;font-size:15px}
+.req{padding:16px 18px;display:grid;gap:10px}
+.req li{list-style:none;display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:8px}
+.pill{border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700;white-space:nowrap;background:#fdf0dd;color:#8f5b0a;align-self:center}
+.pill.ok{background:#e4f5f0;color:#0b7a5b}
+dialog{margin:auto;border:0;border-radius:22px;width:min(440px,calc(100vw - 24px));padding:0;overflow:hidden;color:var(--ink);box-shadow:0 30px 70px #241715aa}
+dialog::backdrop{background:#24171566;backdrop-filter:blur(4px)}
+.mh{padding:16px 22px;background:var(--t1);border-bottom:1px solid var(--line)}
+.mb{padding:18px 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.f{position:relative}.f.full{grid-column:1/-1}
+.f label{position:absolute;left:10px;top:0;transform:translateY(-50%);background:#fff;padding:0 4px;font-size:11.5px;color:var(--p)}
+.f input,.f textarea{width:100%;border:1.5px solid var(--p);border-radius:12px;padding:0 13px;height:44px;background:#fff}
+.f textarea{height:auto;padding:12px 13px;resize:vertical}
+.mf{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line)}
+.note{font-size:11.5px;text-align:center}
+@media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+@media(max-width:640px){main{padding:12px}.cal{padding:8px}.week,.days{gap:4px}.day{min-height:52px;padding:4px;border-radius:10px;align-items:center}.day .s,.day .t,.flags{display:none}.day.has::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <div><h1>My attendance</h1><p>Pick a day to see its times. "Pending" means your manager has not approved it yet.</p></div>
+    <div class="month">
+      <button class="nav" id="prev" aria-label="Previous month">‹</button><b id="label"></b><button class="nav" id="next" aria-label="Next month">›</button>
+      <button class="btn" id="now">Today</button>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="layout">
+    <section class="card cal">
+      <div class="week"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+      <div class="days" id="days"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+    <div class="side">
+      <section class="card detail" id="detail" aria-live="polite"></section>
+      <section class="card req">
+        <h3>My correction requests</h3>
+        <ul>
+          <li><div><b>Wed 09 Dec</b><br><small>Out 18:05 · forgot to press OUT</small></div><span class="pill">Pending</span></li>
+          <li><div><b>Mon 23 Nov</b><br><small>In 09:00 · phone was off</small></div><span class="pill ok">Approved</span></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+  <p class="note">Design preview with sample data.</p>
+</main>
+<dialog id="dlg">
+  <div class="mh"><h2>Request a correction</h2><p id="dlgday"></p></div>
+  <div class="mb">
+    <div class="f"><label for="in">IN time</label><input id="in" type="time"></div>
+    <div class="f"><label for="out">OUT time</label><input id="out" type="time"></div>
+    <div class="f full"><label for="why">Reason</label><textarea id="why" rows="3" placeholder="For example: forgot to press OUT"></textarea></div>
+  </div>
+  <div class="mf"><button class="btn" data-close>Cancel</button><button class="btn pri" data-close>Send request</button></div>
+</dialog>
+<script>
+const $ = (s) => document.querySelector(s);
+const TODAY = new Date(2026, 11, 15);
+const STATUS = { P: ['Present', '#0f9d76'], L: ['Late', '#e0a32e'], H: ['Half day', '#7c6fd6'], A: ['Absent', '#c0364c'], V: ['Leave', '#2f86c9'], O: ['Weekly off', '#a8969d'] };
+const SPECIAL = { '2026-12-2': ['V'], '2026-12-3': ['V'], '2026-12-4': ['L', 24], '2026-12-8': ['A'], '2026-12-9': ['H'], '2026-12-11': ['L', 12], '2026-11-12': ['V'], '2026-11-17': ['A'], '2026-11-24': ['L', 31] };
+let view = new Date(2026, 11, 1), picked = new Date(2026, 11, 14), filter = '';
+const hm = (m) => Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+const clock = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+function record(d) {
+  const weekend = d.getDay() === 0 || d.getDay() === 6;
+  if (d > TODAY) return null;
+  if (weekend) return { code: 'O' };
+  const key = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const [code, late = 0] = SPECIAL[key] || ['P'];
+  if (code === 'A' || code === 'V') return { code };
+  const inAt = 9 * 60 + (late || (d.getDate() % 5)), today = +d === +TODAY;
+  const worked = code === 'H' ? 255 : 525 + (d.getDate() % 4) * 6;
+  return { code, late, in: clock(inAt), out: today ? null : clock(inAt + worked), worked: today ? null : worked, pending: d.getDate() > 9 && d.getMonth() === 11 };
+}
+const long = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+function draw() {
+  const y = view.getFullYear(), m = view.getMonth(), count = new Date(y, m + 1, 0).getDate();
+  $('#label').textContent = view.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const total = {};
+  let worked = 0, html = '<span class="day blank"></span>'.repeat((view.getDay() + 6) % 7);
+  for (let i = 1; i <= count; i++) {
+    const d = new Date(y, m, i), r = record(d), weekend = d.getDay() === 0 || d.getDay() === 6;
+    if (r) { total[r.code] = (total[r.code] || 0) + 1; worked += r.worked || 0; }
+    const [name, color] = r ? STATUS[r.code] : ['', ''];
+    const cls = ['day', r && r.code !== 'O' ? 'has' : '', weekend ? 'off' : '', +d === +TODAY ? 'today' : '', d > TODAY ? 'future' : '', filter && (!r || r.code !== filter) ? 'dim' : ''].join(' ');
+    html += '<button class="' + cls + '" style="--c:' + color + '" data-d="' + i + '" aria-pressed="' + (+d === +picked) + '" aria-label="' + long(d) + (name ? ', ' + name : '') + '"><span class="n">' + i + '</span>' +
+      (r ? '<span class="s">' + name + '</span>' : '') + (r && r.in ? '<span class="t">' + r.in + ' – ' + (r.out || '…') + '</span>' : '') +
+      '<span class="flags">' + (r && r.late ? '<i>+' + r.late + 'm</i>' : '') + (r && r.pending ? '<i class="p" title="Waiting for approval">P</i>' : '') + '</span></button>';
+  }
+  $('#days').innerHTML = html;
+  $('#stats').innerHTML = ['P', 'L', 'H', 'V', 'A'].map((k) => '<button class="stat" data-f="' + k + '" aria-pressed="' + (filter === k) + '" style="--c:' + STATUS[k][1] + '"><small><span class="dot"></span>' + STATUS[k][0] + '</small><b>' + (total[k] || 0) + '</b></button>').join('') + '<div class="stat"><small>Hours worked</small><b>' + Math.round(worked / 60) + 'h</b></div>';
+  detail();
+}
+function detail() {
+  const r = record(picked), [name, color] = r ? STATUS[r.code] : ['No record yet', '#d9b8c4'];
+  $('#detail').innerHTML = '<div class="banner"><small>Selected day</small><h2>' + long(picked) + '</h2><span class="chip" style="--c:' + color + '"><span class="dot"></span>' + name + (r && r.pending ? ' · Pending' : '') + '</span></div><div class="body">' +
+    (r && r.in ? '<div class="facts">' + [['In', r.in], ['Out', r.out || '—'], ['Worked', r.worked ? hm(r.worked) : '—'], ['Late', r.late ? r.late + ' min' : '—']].map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('') + '</div>' : '<p>' + (r ? 'No punches on this day.' : 'This day is still ahead.') + '</p>') +
+    (r ? '<button class="btn pri" id="fix">Request correction</button>' : '') + '</div>';
+}
+document.addEventListener('click', (e) => {
+  const day = e.target.closest('[data-d]'), stat = e.target.closest('[data-f]');
+  if (day) { picked = new Date(view.getFullYear(), view.getMonth(), +day.dataset.d); draw(); }
+  if (stat) { filter = filter === stat.dataset.f ? '' : stat.dataset.f; draw(); }
+  if (e.target.id === 'prev' || e.target.id === 'next') { view = new Date(view.getFullYear(), view.getMonth() + (e.target.id === 'next' ? 1 : -1), 1); picked = view; draw(); }
+  if (e.target.id === 'now') { view = new Date(2026, 11, 1); picked = TODAY; draw(); }
+  if (e.target.id === 'fix') { const r = record(picked); $('#dlgday').textContent = long(picked); $('#in').value = r.in || ''; $('#out').value = r.out || ''; $('#why').value = ''; $('#dlg').showModal(); }
+  if (e.target.closest('[data-close]')) $('#dlg').close();
+});
+$('#legend').innerHTML = Object.values(STATUS).map(([n, c]) => '<span><span class="dot" style="--c:' + c + '"></span>' + n + '</span>').join('') + '<span><b>P</b> waiting for approval</span><span><b>+12m</b> minutes late</span>';
+draw();
+</script>
+</body>
+</html>
